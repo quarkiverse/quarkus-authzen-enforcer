@@ -77,13 +77,13 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
             if (caller == null || caller.isAnonymous()) {
                 return CheckResult.deny();
             }
-            RequestDescription request = RequestDescription.builder()
+            RequestDescription.Builder request = RequestDescription.builder()
                     .method(method)
                     .routePattern(pattern)
-                    .pathVariables(variables)
-                    .claims(Map.of("sub", caller.getPrincipal().getName()))
-                    .build();
-            return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request, PermissionSpec.none()))
+                    .pathVariables(variables);
+            // Without claims the caller counts as anonymous, and the inference denies
+            CallerClaims.of(caller).ifPresent(request::claims);
+            return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request.build(), PermissionSpec.none()))
                     .map(AuthZenHttpSecurityPolicy::toCheckResult);
         }).onFailure().recoverWithItem(error -> {
             LOG.warnf("The authzen policy failed with %s. Denied", error.getClass().getName());

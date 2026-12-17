@@ -25,6 +25,17 @@
             <artifactId>authzen-enforcer-core</artifactId>
             <version>${authzen-enforcer.version}</version>
         </dependency>
+        <!-- Only for the claims of a JWT principal, when the application has Quarkus OIDC or SmallRye JWT -->
+        <dependency>
+            <groupId>org.eclipse.microprofile.jwt</groupId>
+            <artifactId>microprofile-jwt-auth-api</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.json</groupId>
+            <artifactId>jakarta.json-api</artifactId>
+            <optional>true</optional>
+        </dependency>
     </dependencies>
 
     <build>
