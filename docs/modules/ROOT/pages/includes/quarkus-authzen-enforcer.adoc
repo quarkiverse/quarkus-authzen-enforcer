@@ -112,5 +112,110 @@ endif::add-copy-button-to-env-var[]
 |Map<String,String>
 |
 
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-roles-property]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-roles-property[`+++quarkus.authzen-enforcer.subject.roles.property+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.subject.roles.property+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Subject property that holds the roles, such as `roles`, as a JSON array of strings. Its name is used as it is: a name with a dot, such as `cerbos.roles`, is one property. The property is left out when the caller has no roles, and replaces a property of the same name from the profile. Unset, the roles are not sent.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_ROLES_PROPERTY+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_ROLES_PROPERTY+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-roles-prefix]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-roles-prefix[`+++quarkus.authzen-enforcer.subject.roles.prefix+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.subject.roles.prefix+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Prefix of the roles that count, which is removed, such as `app-`. Unset, every role counts as it is.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_ROLES_PREFIX+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_ROLES_PREFIX+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-anonymous-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-anonymous-enabled[`+++quarkus.authzen-enforcer.anonymous.enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.anonymous.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether to ask the PDP about anonymous callers, with the subject below. Otherwise they are denied without asking it.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_ANONYMOUS_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_ANONYMOUS_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-anonymous-type]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-anonymous-type[`+++quarkus.authzen-enforcer.anonymous.type+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.anonymous.type+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Type of the subject of anonymous callers.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_ANONYMOUS_TYPE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_ANONYMOUS_TYPE+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++anonymous+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-anonymous-id]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-anonymous-id[`+++quarkus.authzen-enforcer.anonymous.id+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.anonymous.id+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Id of the subject of anonymous callers.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_ANONYMOUS_ID+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_ANONYMOUS_ID+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++anonymous+++`
+
 |===
 

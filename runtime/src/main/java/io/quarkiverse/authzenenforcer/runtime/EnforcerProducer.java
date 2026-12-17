@@ -11,11 +11,14 @@ import io.github.authzenenforcer.core.client.AuthZenClient;
 import io.github.authzenenforcer.core.enforce.Enforcer;
 import io.github.authzenenforcer.core.enforce.RequestInferrer;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
+import io.github.authzenenforcer.core.model.Subject;
 import io.quarkus.runtime.Startup;
 
 /**
  * Produces the {@link AuthZenClient}, the {@link Enforcer} and the {@link SubjectResolver} as reserve beans: an
- * application replaces any of them by declaring its own bean of that type. A reserve bean without a priority is not registered,
+ * application replaces any of them by declaring its own bean of that type. The roles and the anonymous subject of the
+ * configuration apply to the reserve {@link Enforcer}, whichever {@link SubjectResolver} it uses. A reserve bean without a
+ * priority is not registered,
  * so each has one.
  *
  * <p>
@@ -38,14 +41,22 @@ public class EnforcerProducer {
         return builder.build();
     }
 
+    // At startup, so that inconsistent role or anonymous settings stop the application rather than its first request
     @Produces
     @Singleton
     @Reserve
     @Priority(0)
-    Enforcer enforcer(AuthZenClient client, SubjectResolver subjects) {
-        return Enforcer.builder(client)
-                .inferrer(RequestInferrer.builder().subjectResolver(subjects).build())
-                .build();
+    @Startup
+    Enforcer enforcer(AuthZenClient client, SubjectResolver subjects, AuthZenEnforcerConfig config) {
+        SubjectResolver resolver = CallerRoles.mapping(config.subject())
+                .map(mapping -> CallerRoles.resolver(subjects, mapping))
+                .orElse(subjects);
+        RequestInferrer.Builder inferrer = RequestInferrer.builder().subjectResolver(resolver);
+        AuthZenEnforcerConfig.AnonymousConfig anonymous = config.anonymous();
+        if (anonymous.enabled()) {
+            inferrer.anonymousSubject(Subject.of(anonymous.type(), anonymous.id()));
+        }
+        return Enforcer.builder(client).inferrer(inferrer.build()).build();
     }
 
     // At startup, so that a malformed claim path stops the application rather than its first request. Quarkus

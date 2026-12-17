@@ -14,16 +14,8 @@ class MalformedClaimPathTest {
     static final QuarkusExtensionTest app = TestApp.withPdpAndUsers(new QuarkusExtensionTest()
             .withApplicationRoot(jar -> jar.addClasses(DocumentResource.class, FakePdp.class, TestApp.class)))
             .overrideConfigKey("quarkus.authzen-enforcer.subject.properties.roles", "realm_access..roles")
-            .assertException(error -> {
-                Throwable cause = error;
-                while (cause != null && !(cause instanceof IllegalStateException
-                        && cause.getMessage().contains("quarkus.authzen-enforcer.subject.properties.\"roles\""))) {
-                    cause = cause.getCause();
-                }
-                if (cause == null) {
-                    fail("expected the malformed claim path to be named, got " + error);
-                }
-            });
+            .assertException(error -> StartupFailures.expect(error,
+                    "quarkus.authzen-enforcer.subject.properties.\"roles\""));
 
     @Test
     void failsTheApplication() {

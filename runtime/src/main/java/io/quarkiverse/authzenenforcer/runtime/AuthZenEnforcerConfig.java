@@ -1,6 +1,7 @@
 package io.quarkiverse.authzenenforcer.runtime;
 
 import java.util.Map;
+import java.util.Optional;
 
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
 import io.quarkus.runtime.annotations.ConfigDocMapKey;
@@ -31,6 +32,44 @@ public interface AuthZenEnforcerConfig {
      * @return the subject configuration
      */
     SubjectConfig subject();
+
+    /**
+     * Callers that are not authenticated.
+     *
+     * @return the anonymous caller configuration
+     */
+    AnonymousConfig anonymous();
+
+    /**
+     * Callers that are not authenticated: by default they are denied without asking the PDP.
+     */
+    interface AnonymousConfig {
+
+        /**
+         * Whether to ask the PDP about anonymous callers, with the subject below. Otherwise they are denied without
+         * asking it.
+         *
+         * @return whether the PDP decides for anonymous callers
+         */
+        @WithDefault("false")
+        boolean enabled();
+
+        /**
+         * Type of the subject of anonymous callers.
+         *
+         * @return the type
+         */
+        @WithDefault("anonymous")
+        String type();
+
+        /**
+         * Id of the subject of anonymous callers.
+         *
+         * @return the id
+         */
+        @WithDefault("anonymous")
+        String id();
+    }
 
     /**
      * Inference of the subject from the caller's claims: those of a JWT principal (Quarkus OIDC, SmallRye JWT), and
@@ -71,6 +110,37 @@ public interface AuthZenEnforcerConfig {
          */
         @ConfigDocMapKey("property-name")
         Map<String, String> properties();
+
+        /**
+         * The roles of the caller's security identity, written into a subject property.
+         *
+         * @return the roles configuration
+         */
+        RolesConfig roles();
+    }
+
+    /**
+     * The roles of the caller's {@code SecurityIdentity} in a subject property, for PDPs that evaluate the roles a
+     * request carries instead of looking them up.
+     */
+    interface RolesConfig {
+
+        /**
+         * Subject property that holds the roles, such as {@code roles}, as a JSON array of strings. Its name is used as
+         * it is: a name with a dot, such as {@code cerbos.roles}, is one property. The property is left out when the
+         * caller has no roles, and replaces a property of the same name from the profile. Unset, the roles are not
+         * sent.
+         *
+         * @return the property name
+         */
+        Optional<String> property();
+
+        /**
+         * Prefix of the roles that count, which is removed, such as {@code app-}. Unset, every role counts as it is.
+         *
+         * @return the prefix
+         */
+        Optional<String> prefix();
     }
 
     /**

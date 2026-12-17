@@ -29,7 +29,8 @@ import io.vertx.ext.web.RoutingContext;
  * resource method is matched yet, and the policy denies.
  *
  * <p>
- * An anonymous caller is denied without asking the PDP. Every failure denies.
+ * An anonymous caller is denied without asking the PDP, unless {@code quarkus.authzen-enforcer.anonymous.enabled} is
+ * set. Every failure denies.
  */
 @Singleton
 public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
@@ -41,10 +42,12 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
 
     private final Enforcer enforcer;
     private final UriInfo uriInfo;
+    private final boolean roles;
 
-    AuthZenHttpSecurityPolicy(Enforcer enforcer, UriInfo uriInfo) {
+    AuthZenHttpSecurityPolicy(Enforcer enforcer, UriInfo uriInfo, AuthZenEnforcerConfig config) {
         this.enforcer = enforcer;
         this.uriInfo = uriInfo;
+        this.roles = config.subject().roles().property().isPresent();
     }
 
     @Override
@@ -74,15 +77,15 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
         }
         String method = event.request().method().name();
         return identity.onItem().transformToUni(caller -> {
-            if (caller == null || caller.isAnonymous()) {
-                return CheckResult.deny();
-            }
             RequestDescription.Builder request = RequestDescription.builder()
                     .method(method)
                     .routePattern(pattern)
                     .pathVariables(variables);
-            // Without claims the caller counts as anonymous, and the inference denies
-            CallerClaims.of(caller).ifPresent(request::claims);
+            // Without claims the caller is anonymous: the inference denies without asking the PDP, unless an
+            // anonymous subject is configured
+            CallerClaims.of(caller)
+                    .map(claims -> roles ? CallerRoles.attach(claims, caller.getRoles()) : claims)
+                    .ifPresent(request::claims);
             return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request.build(), PermissionSpec.none()))
                     .map(AuthZenHttpSecurityPolicy::toCheckResult);
         }).onFailure().recoverWithItem(error -> {
