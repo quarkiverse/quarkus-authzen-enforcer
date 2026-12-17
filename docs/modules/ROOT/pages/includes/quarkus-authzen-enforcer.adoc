@@ -28,5 +28,89 @@ endif::add-copy-button-to-env-var[]
 |string
 |required icon:exclamation-circle[title=Configuration property is required]
 
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-profile]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-profile[`+++quarkus.authzen-enforcer.subject.profile+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.subject.profile+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Built-in set of subject properties.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_PROFILE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_PROFILE+++`
+endif::add-copy-button-to-env-var[]
+--
+a|`default`, `keycloak`
+|`+++default+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-id-claim]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-id-claim[`+++quarkus.authzen-enforcer.subject.id-claim+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.subject.id-claim+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Claim that holds the subject id.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_ID_CLAIM+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_ID_CLAIM+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++sub+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-type]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-type[`+++quarkus.authzen-enforcer.subject.type+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.subject.type+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Type of the subject.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_TYPE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_TYPE+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++user+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-properties-property-name]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-properties-property-name[`+++quarkus.authzen-enforcer.subject.properties."property-name"+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.subject.properties."property-name"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Claims copied into subject properties, by property name, in addition to those of the profile; a property of the profile is replaced. A claim nested in objects is named by a dotted path, such as `realm_access.roles`. A claim that the caller does not have is left out.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_PROPERTIES__PROPERTY_NAME_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_SUBJECT_PROPERTIES__PROPERTY_NAME_+++`
+endif::add-copy-button-to-env-var[]
+--
+|Map<String,String>
+|
+
 |===
 

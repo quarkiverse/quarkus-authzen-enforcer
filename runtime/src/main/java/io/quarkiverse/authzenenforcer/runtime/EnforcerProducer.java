@@ -9,10 +9,14 @@ import jakarta.inject.Singleton;
 import io.github.authzenenforcer.core.auth.CredentialProvider;
 import io.github.authzenenforcer.core.client.AuthZenClient;
 import io.github.authzenenforcer.core.enforce.Enforcer;
+import io.github.authzenenforcer.core.enforce.RequestInferrer;
+import io.github.authzenenforcer.core.enforce.SubjectResolver;
+import io.quarkus.runtime.Startup;
 
 /**
- * Produces the {@link AuthZenClient} and the {@link Enforcer} as reserve beans: an application replaces either by
- * declaring its own bean of that type. A reserve bean without a priority is not registered, so each has one.
+ * Produces the {@link AuthZenClient}, the {@link Enforcer} and the {@link SubjectResolver} as reserve beans: an
+ * application replaces any of them by declaring its own bean of that type. A reserve bean without a priority is not registered,
+ * so each has one.
  *
  * <p>
  * The PEP authenticates to the PDP with the application's {@link CredentialProvider} bean, when there is one.
@@ -38,7 +42,37 @@ public class EnforcerProducer {
     @Singleton
     @Reserve
     @Priority(0)
-    Enforcer enforcer(AuthZenClient client) {
-        return Enforcer.builder(client).build();
+    Enforcer enforcer(AuthZenClient client, SubjectResolver subjects) {
+        return Enforcer.builder(client)
+                .inferrer(RequestInferrer.builder().subjectResolver(subjects).build())
+                .build();
+    }
+
+    // At startup, so that a malformed claim path stops the application rather than its first request. Quarkus
+    // creates the HTTP security policies at startup today, and with them this bean; @Startup does not rely on it.
+    @Produces
+    @Singleton
+    @Reserve
+    @Priority(0)
+    @Startup
+    SubjectResolver subjectResolver(AuthZenEnforcerConfig config) {
+        AuthZenEnforcerConfig.SubjectConfig subject = config.subject();
+        SubjectResolver.Builder builder = subject.profile() == AuthZenEnforcerConfig.SubjectProfile.KEYCLOAK
+                ? SubjectResolver.keycloak()
+                : SubjectResolver.claims();
+        builder.idClaim(subject.idClaim()).type(subject.type());
+        subject.properties().forEach((name, path) -> builder.property(name, claimPath(name, path)));
+        return builder.build();
+    }
+
+    private static String[] claimPath(String name, String path) {
+        String[] members = path.split("\\.", -1);
+        for (String member : members) {
+            if (member.isBlank()) {
+                throw new IllegalStateException("quarkus.authzen-enforcer.subject.properties.\"" + name
+                        + "\" must be a claim name or a dotted path of claim names");
+            }
+        }
+        return members;
     }
 }
