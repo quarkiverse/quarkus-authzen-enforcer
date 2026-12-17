@@ -1,0 +1,32 @@
+[.configuration-legend]
+icon:lock[title=Fixed at build time] Configuration property fixed at build time - All other configuration properties are overridable at runtime
+[.configuration-reference.searchable, cols="80,.^10,.^10"]
+|===
+
+h|[.header-title]##Configuration property##
+h|Type
+h|Default
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url[`+++quarkus.authzen-enforcer.pdp-url+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.pdp-url+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Base URL of the Policy Decision Point (PDP), for example `https://pdp.example.com`. The endpoints are discovered from the PDP metadata at `/.well-known/authzen-configuration` below this URL; when the PDP publishes no metadata (`404`), the default paths of the AuthZEN Authorization API are used. Every other failure to read the metadata denies.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PDP_URL+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PDP_URL+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|required icon:exclamation-circle[title=Configuration property is required]
+
+|===
+

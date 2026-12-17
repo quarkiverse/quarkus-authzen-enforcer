@@ -1,9 +1,12 @@
 name: AuthZEN Enforcer
-#description: Enforces access decisions of an OpenID AuthZEN Policy Decision Point
+description: Enforces access decisions of an OpenID AuthZEN Policy Decision Point
 metadata:
-#  keywords:
-#    - authzen-enforcer
-#  guide: https://docs.quarkiverse.io/quarkus-authzen-enforcer/dev/ # To create and publish this guide, see https://github.com/quarkiverse/quarkiverse/wiki#documenting-your-extension
-#  categories:
-#    - "miscellaneous"
-#  status: "preview"
+  keywords:
+    - authzen
+    - authorization
+    - security
+    - pep
+  guide: https://docs.quarkiverse.io/quarkus-authzen-enforcer/dev/
+  categories:
+    - "security"
+  status: "experimental"

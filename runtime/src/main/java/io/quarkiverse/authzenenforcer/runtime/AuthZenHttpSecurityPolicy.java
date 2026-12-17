@@ -1,0 +1,97 @@
+package io.quarkiverse.authzenenforcer.runtime;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import jakarta.enterprise.context.ContextNotActiveException;
+import jakarta.inject.Singleton;
+import jakarta.ws.rs.core.UriInfo;
+
+import org.jboss.logging.Logger;
+
+import io.github.authzenenforcer.core.enforce.EnforcementResult;
+import io.github.authzenenforcer.core.enforce.Enforcer;
+import io.github.authzenenforcer.core.enforce.PermissionSpec;
+import io.github.authzenenforcer.core.enforce.RequestDescription;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.vertx.http.runtime.security.HttpSecurityPolicy;
+import io.smallrye.mutiny.Uni;
+import io.vertx.ext.web.RoutingContext;
+
+/**
+ * The HTTP security policy named {@value #NAME}: asks the PDP whether the caller may run the matched Jakarta REST
+ * resource method, with the request inferred from the matched route template and its path parameters.
+ *
+ * <p>
+ * Bind it with {@code @AuthorizationPolicy(name = "authzen")} on a resource class or method. It then runs after
+ * Quarkus REST has matched the resource method, so the resource type and id come from the route template, never
+ * from the raw request URI. Bound at the Vert.x level (path configuration without {@code applies-to=JAXRS}), no
+ * resource method is matched yet, and the policy denies.
+ *
+ * <p>
+ * An anonymous caller is denied without asking the PDP. Every failure denies.
+ */
+@Singleton
+public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
+
+    /** The policy name for {@code @AuthorizationPolicy}. */
+    public static final String NAME = "authzen";
+
+    private static final Logger LOG = Logger.getLogger(AuthZenHttpSecurityPolicy.class);
+
+    private final Enforcer enforcer;
+    private final UriInfo uriInfo;
+
+    AuthZenHttpSecurityPolicy(Enforcer enforcer, UriInfo uriInfo) {
+        this.enforcer = enforcer;
+        this.uriInfo = uriInfo;
+    }
+
+    @Override
+    public String name() {
+        return NAME;
+    }
+
+    @Override
+    public Uni<CheckResult> checkPermission(RoutingContext event, Uni<SecurityIdentity> identity,
+            AuthorizationRequestContext requestContext) {
+        String pattern;
+        Map<String, String> variables = new LinkedHashMap<>();
+        try {
+            // Jakarta REST 4.0: the template of the matched resource method, class path included
+            pattern = uriInfo.getMatchedResourceTemplate();
+            if (pattern != null) {
+                uriInfo.getPathParameters(true).forEach((name, values) -> variables.put(name, values.get(0)));
+            }
+        } catch (ContextNotActiveException e) {
+            LOG.warn("The authzen policy ran before Quarkus REST matched a resource method; bind it with"
+                    + " @AuthorizationPolicy, or with applies-to=JAXRS in path configuration. Denied");
+            return CheckResult.deny();
+        }
+        if (pattern == null) {
+            LOG.warn("The authzen policy ran without a matched resource method. Denied");
+            return CheckResult.deny();
+        }
+        String method = event.request().method().name();
+        return identity.onItem().transformToUni(caller -> {
+            if (caller == null || caller.isAnonymous()) {
+                return CheckResult.deny();
+            }
+            RequestDescription request = RequestDescription.builder()
+                    .method(method)
+                    .routePattern(pattern)
+                    .pathVariables(variables)
+                    .claims(Map.of("sub", caller.getPrincipal().getName()))
+                    .build();
+            return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request, PermissionSpec.none()))
+                    .map(AuthZenHttpSecurityPolicy::toCheckResult);
+        }).onFailure().recoverWithItem(error -> {
+            LOG.warnf("The authzen policy failed with %s. Denied", error.getClass().getName());
+            return CheckResult.DENY;
+        });
+    }
+
+    private static CheckResult toCheckResult(EnforcementResult result) {
+        return result.isAllowed() ? CheckResult.PERMIT : CheckResult.DENY;
+    }
+}
