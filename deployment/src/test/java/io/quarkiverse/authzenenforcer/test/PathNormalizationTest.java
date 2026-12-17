@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.quarkus.test.QuarkusExtensionTest;
 import io.quarkus.test.common.http.TestHTTPResource;
+import io.vertx.core.json.JsonObject;
 
 /**
  * Sends request targets byte for byte, without a client that normalizes them, and checks that whenever a resource
@@ -31,8 +32,6 @@ class PathNormalizationTest {
             .withApplicationRoot(jar -> jar.addClasses(DocumentResource.class, FakePdp.class, TestApp.class)));
 
     private static final Pattern HANDLER = Pattern.compile("^(read|delete|cancel) (.*)$");
-    private static final Pattern PDP_ID = Pattern.compile("\"resource\":\\{\"type\":\"([^\"]*)\",\"id\":\"([^\"]*)\"");
-    private static final Pattern PDP_ACTION = Pattern.compile("\"action\":\\{\"name\":\"([^\"]*)\"");
 
     @TestHTTPResource("/")
     URL base;
@@ -79,10 +78,10 @@ class PathNormalizationTest {
                     problems.add(line + ": the method ran after " + pdp.size() + " PDP requests");
                     continue;
                 }
-                Matcher id = PDP_ID.matcher(pdp.get(0));
-                Matcher action = PDP_ACTION.matcher(pdp.get(0));
-                if (!id.find() || !action.find() || !id.group(2).equals(handler.group(2))
-                        || !action.group(1).equals(handler.group(1))) {
+                JsonObject request = new JsonObject(pdp.get(0));
+                String id = request.getJsonObject("resource").getString("id");
+                String action = request.getJsonObject("action").getString("name");
+                if (!handler.group(2).equals(id) || !handler.group(1).equals(action)) {
                     problems.add(line + ": the method got " + handler.group(1) + " " + handler.group(2));
                 }
             } else if (status == 200) {

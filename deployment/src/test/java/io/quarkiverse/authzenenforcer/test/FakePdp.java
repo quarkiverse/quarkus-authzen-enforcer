@@ -9,6 +9,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.sun.net.httpserver.HttpServer;
 
+import io.vertx.core.json.JsonObject;
+
 /**
  * A PDP that publishes no metadata, records the evaluation requests, and denies the resource id {@code denied}
  * and the action {@code forbidden}.
@@ -46,6 +48,15 @@ final class FakePdp {
         return record().stream().map(r -> r[0]).toList();
     }
 
+    /** Returns the body of the only evaluation request, parsed; fails if there was not exactly one. */
+    static JsonObject onlyRequest() {
+        List<String> bodies = bodies();
+        if (bodies.size() != 1) {
+            throw new AssertionError("expected one PDP request, got " + bodies);
+        }
+        return new JsonObject(bodies.get(0));
+    }
+
     static void clear() {
         record().clear();
     }
@@ -70,7 +81,9 @@ final class FakePdp {
                 return;
             }
             record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization") });
-            boolean deny = body.contains("\"id\":\"denied\"") || body.contains("\"name\":\"forbidden\"");
+            JsonObject request = new JsonObject(body);
+            boolean deny = "denied".equals(request.getJsonObject("resource").getString("id"))
+                    || "forbidden".equals(request.getJsonObject("action").getString("name"));
             byte[] out = ("{\"decision\":" + !deny + "}").getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, out.length);

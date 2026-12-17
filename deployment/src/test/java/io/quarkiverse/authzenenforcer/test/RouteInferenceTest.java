@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.quarkus.test.QuarkusExtensionTest;
+import io.vertx.core.json.JsonObject;
 
 class RouteInferenceTest {
 
@@ -26,37 +27,36 @@ class RouteInferenceTest {
     void readsTheResourceFromTheRouteTemplateAndThePathParameter() {
         given().header("Authorization", TestApp.ALICE).get("/documents/42").then().statusCode(200);
 
-        String body = onlyBody();
-        assertTrue(body.contains("\"resource\":{\"type\":\"documents\",\"id\":\"42\"}"), body);
-        assertTrue(body.contains("\"action\":{\"name\":\"read\"}"), body);
-        assertTrue(body.contains("\"subject\":{\"type\":\"user\",\"id\":\"alice\"}"), body);
+        JsonObject request = FakePdp.onlyRequest();
+        assertEquals(new JsonObject().put("type", "documents").put("id", "42"), request.getJsonObject("resource"));
+        assertEquals("read", request.getJsonObject("action").getString("name"));
+        assertEquals(new JsonObject().put("type", "user").put("id", "alice"), request.getJsonObject("subject"));
     }
 
     @Test
     void aDenyOfThePdpIsForbidden() {
         given().header("Authorization", TestApp.ALICE).delete("/documents/denied").then().statusCode(403);
 
-        assertTrue(onlyBody().contains("\"action\":{\"name\":\"delete\"}"));
+        assertEquals("delete", FakePdp.onlyRequest().getJsonObject("action").getString("name"));
     }
 
     @Test
     void infersACollection() {
         given().header("Authorization", TestApp.ALICE).get("/documents").then().statusCode(200);
 
-        String body = onlyBody();
-        assertTrue(body.contains("\"type\":\"collection\",\"id\":\"documents\""), body);
-        assertTrue(body.contains("\"action\":{\"name\":\"list\"}"), body);
+        JsonObject request = FakePdp.onlyRequest();
+        JsonObject resource = request.getJsonObject("resource");
+        assertEquals("collection", resource.getString("type"));
+        assertEquals("documents", resource.getString("id"));
+        assertEquals("list", request.getJsonObject("action").getString("name"));
     }
 
     @Test
     void aNestedCollectionCarriesItsParentFromTheClassTemplate() {
         given().header("Authorization", TestApp.ALICE).get("/tenants/acme/documents").then().statusCode(200);
 
-        String body = onlyBody();
-        // The member order of a JSON object carries no meaning
-        assertTrue(
-                body.matches(".*\"parent\":\\{(\"type\":\"tenants\",\"id\":\"acme\"|\"id\":\"acme\",\"type\":\"tenants\")}.*"),
-                body);
+        JsonObject properties = FakePdp.onlyRequest().getJsonObject("resource").getJsonObject("properties");
+        assertEquals(new JsonObject().put("type", "tenants").put("id", "acme"), properties.getJsonObject("parent"));
     }
 
     @Test
@@ -71,21 +71,24 @@ class RouteInferenceTest {
         given().header("Authorization", TestApp.ALICE).urlEncodingEnabled(false).get("/documents/a%20b")
                 .then().statusCode(200);
 
-        assertTrue(onlyBody().contains("\"id\":\"a b\""));
+        assertEquals("a b", FakePdp.onlyRequest().getJsonObject("resource").getString("id"));
     }
 
     @Test
     void readsATemplateWithARegularExpression() {
         given().header("Authorization", TestApp.ALICE).get("/reports/7").then().statusCode(200);
 
-        assertTrue(onlyBody().contains("\"resource\":{\"type\":\"reports\",\"id\":\"7\"}"));
+        assertEquals(new JsonObject().put("type", "reports").put("id", "7"),
+                FakePdp.onlyRequest().getJsonObject("resource"));
     }
 
     @Test
     void enforcesANonBlockingResourceMethod() {
-        given().header("Authorization", TestApp.ALICE).get("/reports/denied/summary").then().statusCode(403);
+        given().header("Authorization", TestApp.ALICE).delete("/reports/denied").then().statusCode(403);
 
-        assertTrue(onlyBody().contains("\"id\":\"denied\""));
+        JsonObject request = FakePdp.onlyRequest();
+        assertEquals(new JsonObject().put("type", "reports").put("id", "denied"), request.getJsonObject("resource"));
+        assertEquals("delete", request.getJsonObject("action").getString("name"));
     }
 
     @Test
@@ -95,8 +98,4 @@ class RouteInferenceTest {
         assertTrue(FakePdp.bodies().isEmpty(), FakePdp.bodies().toString());
     }
 
-    private static String onlyBody() {
-        assertEquals(1, FakePdp.bodies().size(), FakePdp.bodies().toString());
-        return FakePdp.bodies().get(0);
-    }
 }

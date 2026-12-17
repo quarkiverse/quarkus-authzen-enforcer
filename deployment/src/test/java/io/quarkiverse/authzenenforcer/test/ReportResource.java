@@ -1,5 +1,6 @@
 package io.quarkiverse.authzenenforcer.test;
 
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -17,10 +18,10 @@ public class ReportResource {
         return "report " + id;
     }
 
-    @GET
-    @Path("/{id}/summary")
+    @DELETE
+    @Path("/{id}")
     @NonBlocking
-    public String summary(@PathParam("id") String id) {
-        return "summary " + id;
+    public String delete(@PathParam("id") String id) {
+        return "delete " + id;
     }
 }

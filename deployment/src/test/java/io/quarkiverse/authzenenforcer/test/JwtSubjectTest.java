@@ -3,7 +3,6 @@ package io.quarkiverse.authzenenforcer.test;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
@@ -28,6 +27,8 @@ import io.github.authzenenforcer.core.enforce.RequestInferrer;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
 import io.quarkus.test.QuarkusExtensionTest;
 import io.smallrye.jwt.build.Jwt;
+import io.vertx.core.json.JsonArray;
+import io.vertx.core.json.JsonObject;
 
 /** The subject comes from the claims of a JWT principal; the raw token never reaches the PDP. */
 class JwtSubjectTest {
@@ -55,13 +56,14 @@ class JwtSubjectTest {
 
         given().auth().oauth2(token).get("/documents/42").then().statusCode(200);
 
-        assertEquals(1, FakePdp.bodies().size(), FakePdp.bodies().toString());
-        String body = FakePdp.bodies().get(0);
-        assertTrue(body.contains("\"type\":\"user\",\"id\":\"u-123\""), body);
-        assertTrue(body.contains("\"roles\":[\"reader\",\"writer\"]"), body);
-        assertTrue(body.contains("\"level\":3"), body);
-        assertFalse(body.contains("\"raw\""), body);
-        assertFalse(body.contains(token.substring(0, 20)), body);
+        JsonObject subject = FakePdp.onlyRequest().getJsonObject("subject");
+        assertEquals("user", subject.getString("type"));
+        assertEquals("u-123", subject.getString("id"));
+        JsonObject properties = subject.getJsonObject("properties");
+        assertEquals(new JsonArray().add("reader").add("writer"), properties.getJsonArray("roles"));
+        assertEquals(3, properties.getInteger("level"));
+        assertFalse(properties.containsKey("raw"), properties.encode());
+        assertFalse(FakePdp.bodies().get(0).contains(token), "the token reached the PDP");
     }
 
     @Singleton

@@ -29,6 +29,8 @@ public class FakePdpResource implements QuarkusTestResourceLifecycleManager {
                 exchange.close();
                 return;
             }
+            // Plain text matching: this class runs outside the application's class loader, where Vert.x JSON fails
+            // (ServiceConfigurationError: QuarkusJacksonFactory not a subtype of io.vertx.core.spi.JsonFactory)
             byte[] out = ("{\"decision\":" + !body.contains("\"id\":\"denied\"") + "}")
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
