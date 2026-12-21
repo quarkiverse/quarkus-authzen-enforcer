@@ -29,7 +29,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <quarkus.version>4.0.2</quarkus.version>
-        <authzen-enforcer.version>0.6.2</authzen-enforcer.version>
+        <authzen-enforcer.version>0.6.3</authzen-enforcer.version>
     </properties>
 
     <dependencyManagement>
