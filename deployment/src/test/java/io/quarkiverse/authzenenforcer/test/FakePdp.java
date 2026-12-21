@@ -13,7 +13,8 @@ import io.vertx.core.json.JsonObject;
 
 /**
  * A PDP that publishes no metadata, records the evaluation requests, and denies the resource id {@code denied}
- * and the action {@code forbidden}.
+ * and the action {@code forbidden}. For the resource id {@code unavailable} it answers {@code 503}, as an unavailable
+ * PDP, and for {@code rejected} {@code 401}, as a PDP that rejects the PEP's credential.
  *
  * <p>
  * The test class is loaded twice, by JUnit and by the Quarkus application class loader. One server serves both:
@@ -82,7 +83,13 @@ final class FakePdp {
             }
             record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization") });
             JsonObject request = new JsonObject(body);
-            boolean deny = "denied".equals(request.getJsonObject("resource").getString("id"))
+            String resourceId = request.getJsonObject("resource").getString("id");
+            if ("unavailable".equals(resourceId) || "rejected".equals(resourceId)) {
+                exchange.sendResponseHeaders("unavailable".equals(resourceId) ? 503 : 401, -1);
+                exchange.close();
+                return;
+            }
+            boolean deny = "denied".equals(resourceId)
                     || "forbidden".equals(request.getJsonObject("action").getString("name"));
             byte[] out = ("{\"decision\":" + !deny + "}").getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");

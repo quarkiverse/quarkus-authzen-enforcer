@@ -28,6 +28,48 @@ endif::add-copy-button-to-env-var[]
 |string
 |required icon:exclamation-circle[title=Configuration property is required]
 
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-error-status]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-error-status[`+++quarkus.authzen-enforcer.error-status+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.error-status+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+HTTP status of a request for which no decision could be obtained: `403`, which tells the client nothing about the PDP, or `503`, which tells it to try again later. Any other value stops the application at startup.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_ERROR_STATUS+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_ERROR_STATUS+++`
+endif::add-copy-button-to-env-var[]
+--
+|int
+|`+++403+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-fail-open]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-fail-open[`+++quarkus.authzen-enforcer.fail-open+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.fail-open+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether to let requests through when the PDP is unavailable: it cannot be reached, does not answer in time, answers with a `5xx` status or keeps answering `429`, or its circuit breaker is open. It applies to the whole application and only to an unavailable PDP. A deny, a refused inference, an anonymous caller and failures that are not transient, such as a rejected PEP credential (`401`/`403`) or an invalid PDP response, still deny. A warning is logged at startup and, at most once a minute, whenever a request is let through without a decision.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_FAIL_OPEN+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_FAIL_OPEN+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
 a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-profile]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-subject-profile[`+++quarkus.authzen-enforcer.subject.profile+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.authzen-enforcer.subject.profile+++[]

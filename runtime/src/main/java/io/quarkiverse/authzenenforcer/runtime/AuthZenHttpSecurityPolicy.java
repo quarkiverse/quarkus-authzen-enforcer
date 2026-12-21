@@ -5,6 +5,7 @@ import java.util.Map;
 
 import jakarta.enterprise.context.ContextNotActiveException;
 import jakarta.inject.Singleton;
+import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.UriInfo;
 
 import org.jboss.logging.Logger;
@@ -30,7 +31,9 @@ import io.vertx.ext.web.RoutingContext;
  *
  * <p>
  * An anonymous caller is denied without asking the PDP, unless {@code quarkus.authzen-enforcer.anonymous.enabled} is
- * set. Every failure denies.
+ * set. A request for which no decision could be obtained is answered with
+ * {@code quarkus.authzen-enforcer.error-status}, {@code 403} by default, unless {@code quarkus.authzen-enforcer.fail-open}
+ * lets it through because the PDP is unavailable. A failure of the policy itself denies.
  */
 @Singleton
 public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
@@ -86,15 +89,25 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
             CallerClaims.of(caller)
                     .map(claims -> roles ? CallerRoles.attach(claims, caller.getRoles()) : claims)
                     .ifPresent(request::claims);
-            return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request.build(), PermissionSpec.none()))
-                    .map(AuthZenHttpSecurityPolicy::toCheckResult);
-        }).onFailure().recoverWithItem(error -> {
-            LOG.warnf("The authzen policy failed with %s. Denied", error.getClass().getName());
-            return CheckResult.DENY;
+            return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request.build(), PermissionSpec.none()));
+        }).onItemOrFailure().transform((result, error) -> {
+            if (error != null) {
+                LOG.warnf("The authzen policy failed with %s. Denied", error.getClass().getName());
+                return CheckResult.DENY;
+            }
+            return toCheckResult(result);
         });
     }
 
+    // A deny becomes 403, or for an anonymous caller an authentication challenge, in Quarkus Security. A request
+    // without a decision answered with 503 bypasses it: Quarkus REST maps the exception to its status.
     private static CheckResult toCheckResult(EnforcementResult result) {
-        return result.isAllowed() ? CheckResult.PERMIT : CheckResult.DENY;
+        if (result.isAllowed()) {
+            return CheckResult.PERMIT;
+        }
+        if (result.getStatus().orElse(EnforcementResult.FORBIDDEN) == EnforcementResult.SERVICE_UNAVAILABLE) {
+            throw new ServiceUnavailableException();
+        }
+        return CheckResult.DENY;
     }
 }

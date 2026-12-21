@@ -8,6 +8,8 @@ import jakarta.inject.Singleton;
 
 import io.github.authzenenforcer.core.auth.CredentialProvider;
 import io.github.authzenenforcer.core.client.AuthZenClient;
+import io.github.authzenenforcer.core.enforce.EnforcementPolicy;
+import io.github.authzenenforcer.core.enforce.EnforcementResult;
 import io.github.authzenenforcer.core.enforce.Enforcer;
 import io.github.authzenenforcer.core.enforce.RequestInferrer;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
@@ -41,7 +43,8 @@ public class EnforcerProducer {
         return builder.build();
     }
 
-    // At startup, so that inconsistent role or anonymous settings stop the application rather than its first request
+    // At startup, so that inconsistent role, anonymous or error status settings stop the application rather than its
+    // first request
     @Produces
     @Singleton
     @Reserve
@@ -56,7 +59,16 @@ public class EnforcerProducer {
         if (anonymous.enabled()) {
             inferrer.anonymousSubject(Subject.of(anonymous.type(), anonymous.id()));
         }
-        return Enforcer.builder(client).inferrer(inferrer.build()).build();
+        return Enforcer.builder(client).inferrer(inferrer.build()).policy(policy(config)).build();
+    }
+
+    private static EnforcementPolicy policy(AuthZenEnforcerConfig config) {
+        int status = config.errorStatus();
+        if (status != EnforcementResult.FORBIDDEN && status != EnforcementResult.SERVICE_UNAVAILABLE) {
+            throw new IllegalStateException("quarkus.authzen-enforcer.error-status must be "
+                    + EnforcementResult.FORBIDDEN + " or " + EnforcementResult.SERVICE_UNAVAILABLE + ", not " + status);
+        }
+        return EnforcementPolicy.builder().errorStatus(status).failOpen(config.failOpen()).build();
     }
 
     // At startup, so that a malformed claim path stops the application rather than its first request. Quarkus

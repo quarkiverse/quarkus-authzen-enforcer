@@ -27,6 +27,30 @@ public interface AuthZenEnforcerConfig {
     String pdpUrl();
 
     /**
+     * HTTP status of a request for which no decision could be obtained: {@code 403}, which tells the client nothing
+     * about the PDP, or {@code 503}, which tells it to try again later. Any other value stops the application at
+     * startup.
+     *
+     * @return the status
+     */
+    @WithDefault("403")
+    int errorStatus();
+
+    /**
+     * Whether to let requests through when the PDP is unavailable: it cannot be reached, does not answer in time,
+     * answers with a {@code 5xx} status or keeps answering {@code 429}, or its circuit breaker is open.
+     *
+     * It applies to the whole application and only to an unavailable PDP. A deny, a refused inference, an anonymous
+     * caller and failures that are not transient, such as a rejected PEP credential ({@code 401}/{@code 403}) or an
+     * invalid PDP response, still deny. A warning is logged at startup and, at most once a minute, whenever a request
+     * is let through without a decision.
+     *
+     * @return whether requests are let through without a decision
+     */
+    @WithDefault("false")
+    boolean failOpen();
+
+    /**
      * The subject of the evaluation requests, inferred from the caller's claims.
      *
      * @return the subject configuration
