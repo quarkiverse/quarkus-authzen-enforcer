@@ -2,7 +2,17 @@
 
 include::./includes/attributes.adoc[]
 
-TIP: Describe what the extension does here.
+This extension makes your application a Policy Enforcement Point (PEP) for the
+https://openid.net/specs/authorization-api-1_0-final.html[OpenID AuthZEN Authorization API 1.0].
+Before a Jakarta REST resource method runs, it sends an access evaluation request to a Policy
+Decision Point (PDP) and lets the request through only when the PDP permits it.
+
+It is built on https://github.com/authzenenforcer/authzen-enforcer[authzen-enforcer], a Java
+AuthZEN client with no runtime dependencies, and plugs into Quarkus Security as the HTTP security
+policy named `authzen`.
+
+NOTE: The extension is in early development and not yet released. Configuration and behavior may
+change before the first release.
 
 == Installation
 
@@ -26,6 +36,147 @@ With Gradle, add the following to your `build.gradle`:
 implementation("io.quarkiverse.authzenenforcer:quarkus-authzen-enforcer:{project-version}")
 ----
 
+The extension depends on Quarkus REST.
+
 == Usage
 
-TIP: Add a minimal usage example here.
+Set the base URL of the PDP:
+
+[source,properties]
+----
+quarkus.authzen-enforcer.pdp-url=https://pdp.example.com
+----
+
+The endpoints are discovered from the PDP metadata at `/.well-known/authzen-configuration`. When
+the PDP publishes no metadata (`404`), the default paths of the Authorization API are used.
+
+Bind the policy to a resource class or method with `@AuthorizationPolicy`:
+
+[source,java]
+----
+import io.quarkus.vertx.http.security.AuthorizationPolicy;
+
+@Path("/documents")
+@AuthorizationPolicy(name = "authzen")
+public class DocumentResource {
+
+    @GET
+    @Path("/{id}")
+    public Document read(@PathParam("id") String id) {
+        ...
+    }
+}
+----
+
+For `GET /documents/42` by a caller whose token has `sub` `alice`, the PDP receives:
+
+[source,json]
+----
+{
+  "subject": { "type": "user", "id": "alice" },
+  "action": { "name": "read" },
+  "resource": { "type": "documents", "id": "42" }
+}
+----
+
+The policy runs after Quarkus REST has matched the resource method, so the resource comes from the
+matched route template and its path parameters, never from the raw request URI. Bound at the Vert.x
+level instead, for example by path configuration without `applies-to=JAXRS`, it denies every request.
+
+== Inference
+
+=== Action
+
+The action comes from the HTTP method:
+
+[cols="1,1,1"]
+|===
+|Method |Single resource (`/documents/{id}`) |Collection (`/documents`)
+
+|`GET`, `HEAD` |`read` |`list`
+|`POST` |`create` |`create`
+|`PUT`, `PATCH` |`update` |`update`
+|`DELETE` |`delete` |`delete`
+|===
+
+Any other method, `OPTIONS` among them, has no action, and its requests are denied without asking
+the PDP. A CORS preflight is answered by Quarkus before the policy runs, and so is an `OPTIONS`
+request to a route without an `@OPTIONS` resource method; neither reaches the PDP. An `@OPTIONS`
+resource method is denied unless your own `Enforcer` bean gets a `RequestInferrer` whose
+`ActionMapper` maps `OPTIONS` to an action (see <<Replacing the defaults>>).
+
+=== Resource
+
+The resource type is the static segment before the id variable of the route template, and the id is
+the value of that variable. A collection route, one without an id variable, becomes
+`{"type": "collection", "id": "documents"}`. In nested routes, such as
+`GET /tenants/{t}/documents`, the parent resource travels in `resource.properties.parent`.
+
+Routes from which nothing can be inferred safely are denied without asking the PDP, for example a
+variable that does not follow a static segment (`/{tenant}/documents`), more than one candidate id,
+a variable name that appears twice (`/docs/{id}/comments/{id}`), or a write to
+`/documents/{id}/cancel`. A resource id that is empty, contains control characters or
+is longer than `quarkus.authzen-enforcer.resource.max-id-length` is denied as well.
+
+The `quarkus.authzen-enforcer.resource.*` properties turn plural segments into singular types, name
+the type of a segment, and change the collection type.
+
+=== Subject
+
+The subject comes from the claims of the caller's JWT principal (Quarkus OIDC or SmallRye JWT): its
+id from `sub`, its type `user`. For other principals only the principal name is used, as `sub`. The
+caller's token itself is never sent to the PDP.
+
+The `quarkus.authzen-enforcer.subject.*` properties choose the id claim and the type, copy claims
+into subject properties, and write the roles of the caller's `SecurityIdentity` into a subject
+property. The `keycloak` profile adds the roles, client roles and groups of a Keycloak access token.
+
+Anonymous callers are denied without asking the PDP, unless
+`quarkus.authzen-enforcer.anonymous.enabled` gives them a subject.
+
+== Decisions and failures
+
+A permit lets the request through. A deny is answered by Quarkus Security: `403`, or an
+authentication challenge for an anonymous caller.
+
+The extension is fail-closed: when no decision can be obtained, because the PDP cannot be reached,
+does not answer in time, answers with an error or sends an invalid response, the request is denied
+with `quarkus.authzen-enforcer.error-status`, `403` by default or `503`.
+
+`quarkus.authzen-enforcer.fail-open=true` lets requests through only while the PDP is unavailable.
+A deny, a refused inference, an anonymous caller and a rejected PEP credential still deny. A warning
+is logged at startup and, at most once a minute, whenever a request is let through without a
+decision.
+
+== Authenticating to the PDP
+
+The PEP calls the PDP with its own identity, never with the caller's token. Provide a
+`CredentialProvider` bean of authzen-enforcer, and the extension sends its credential with every
+request to the PDP:
+
+[source,java]
+----
+@Singleton
+public class PdpCredentials implements CredentialProvider {
+
+    @Override
+    public AccessCredential getCredential() {
+        return AccessCredential.bearer(currentToken());
+    }
+}
+----
+
+Without such a bean, requests to the PDP carry no credential. See
+https://github.com/authzenenforcer/authzen-enforcer/blob/main/docs/credentials.md[Credentials] for
+Bearer and DPoP credentials.
+
+== Replacing the defaults
+
+The extension produces the `AuthZenClient`, `Enforcer`, `SubjectResolver` and `ResourceInferrer` of
+authzen-enforcer as reserve beans. Declare your own bean of one of these types to replace the
+extension's.
+
+[[extension-configuration-reference]]
+== Extension Configuration Reference
+
+include::includes/quarkus-authzen-enforcer.adoc[leveloffset=+1, opts=optional]

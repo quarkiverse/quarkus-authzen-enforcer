@@ -1,27 +1,55 @@
 # Quarkus AuthZEN Enforcer
 
-[![Version](https://img.shields.io/maven-central/v/io.quarkiverse.authzenenforcer/quarkus-authzen-enforcer?logo=apache-maven&style=flat-square)](https://central.sonatype.com/artifact/io.quarkiverse.authzenenforcer/quarkus-authzen-enforcer-parent)
+A Quarkus extension that makes your application a **Policy Enforcement Point (PEP)** for the
+[OpenID AuthZEN Authorization API](https://openid.net/specs/authorization-api-1_0-final.html).
+Before a Jakarta REST resource method runs, it asks a Policy Decision Point (PDP) whether the caller
+may perform the request, and lets the request through only when the PDP permits it.
 
-## Welcome to Quarkiverse!
+It is built on [authzen-enforcer](https://github.com/authzenenforcer/authzen-enforcer), a Java
+AuthZEN client with no runtime dependencies, and plugs into Quarkus Security as an HTTP security
+policy.
 
-Congratulations and thank you for creating a new Quarkus extension project in Quarkiverse!
+> **Status:** early development, not yet released. Configuration and behavior may change before
+> the first release.
+>
+> This is an independent project. It is not affiliated with or endorsed by the OpenID Foundation.
 
-Feel free to replace this content with the proper description of your new project and necessary instructions how to use and contribute to it.
+## Example
 
-You can find the basic info, Quarkiverse policies and conventions in [the Quarkiverse wiki](https://github.com/quarkiverse/quarkiverse/wiki).
+```properties
+quarkus.authzen-enforcer.pdp-url=https://pdp.example.com
+```
 
-In case you are creating a Quarkus extension project for the first time, please follow [Building My First Extension](https://quarkus.io/guides/building-my-first-extension) guide.
+```java
+@Path("/documents")
+@AuthorizationPolicy(name = "authzen")
+public class DocumentResource {
 
-Other useful articles related to Quarkus extension development can be found under the [Writing Extensions](https://quarkus.io/guides/#writing-extensions) guide category on the [Quarkus.io](https://quarkus.io) website.
+    @GET
+    @Path("/{id}")
+    public Document read(@PathParam("id") String id) {
+        // reached only when the PDP permits:
+        // subject {type: "user", id: <sub>}, action {name: "read"}, resource {type: "documents", id: <id>}
+    }
+}
+```
 
-Thanks again, good luck and have fun!
+The action comes from the HTTP method, and the resource from the matched route template, never from
+the raw request URI. When no decision can be obtained, the request is denied.
 
 ## Documentation
 
-The documentation for this extension should be maintained as part of this repository and it is stored in the `docs/` directory.
+The documentation is in [`docs/`](docs/modules/ROOT/pages/index.adoc) and will be published at
+<https://docs.quarkiverse.io/quarkus-authzen-enforcer/dev/>.
 
-The layout should follow the [Antora's Standard File and Directory Set](https://docs.antora.org/antora/2.3/standard-directories/).
+## Building
 
-Once the docs are ready to be published, please open a PR including this repository in the [Quarkiverse Docs Antora playbook](https://github.com/quarkiverse/quarkiverse-docs/blob/main/antora-playbook.yml#L7). See an example [here](https://github.com/quarkiverse/quarkiverse-docs/pull/1)
+```bash
+mvn clean install
+```
 
-Your documentation will then be published to the <https://docs.quarkiverse.io/> website.
+Java 21 and Quarkus 4.x are required.
+
+## License
+
+[Apache License 2.0](LICENSE)
