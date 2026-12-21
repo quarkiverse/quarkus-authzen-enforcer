@@ -259,5 +259,89 @@ endif::add-copy-button-to-env-var[]
 |string
 |`+++anonymous+++`
 
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-singularize]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-singularize[`+++quarkus.authzen-enforcer.resource.singularize+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.resource.singularize+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether to turn plural route segments into singular resource types, such as `documents` into `document`. The rules are conservative: `ies` becomes `y`; `sses`, `xes`, `zzes`, `ches` and `shes` lose `es`; any other final `s` is dropped, except in words ending in `ss`, `us` and `is`. Name irregular words in `type-names`.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_SINGULARIZE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_SINGULARIZE+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-max-id-length]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-max-id-length[`+++quarkus.authzen-enforcer.resource.max-id-length+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.resource.max-id-length+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Longest resource id accepted from a path parameter, in characters. A request with a longer id is denied without asking the PDP.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_MAX_ID_LENGTH+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_MAX_ID_LENGTH+++`
+endif::add-copy-button-to-env-var[]
+--
+|int
+|`+++1024+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-type-names-segment]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-type-names-segment[`+++quarkus.authzen-enforcer.resource.type-names."segment"+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.resource.type-names."segment"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Resource type of a route segment, such as `analysis` for `analyses`, whether or not segments are singularized.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_TYPE_NAMES__SEGMENT_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_TYPE_NAMES__SEGMENT_+++`
+endif::add-copy-button-to-env-var[]
+--
+|Map<String,String>
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-collection-type]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-collection-type[`+++quarkus.authzen-enforcer.resource.collection-type+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.resource.collection-type+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Resource type of a collection route, such as `GET /documents`, whose id is the type of its resources: `++{++"type": "collection", "id": "documents"++}++`. Use a type that no single resource has.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_COLLECTION_TYPE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_COLLECTION_TYPE+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++collection+++`
+
 |===
 

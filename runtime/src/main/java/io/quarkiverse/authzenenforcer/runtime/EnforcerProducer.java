@@ -12,16 +12,16 @@ import io.github.authzenenforcer.core.enforce.EnforcementPolicy;
 import io.github.authzenenforcer.core.enforce.EnforcementResult;
 import io.github.authzenenforcer.core.enforce.Enforcer;
 import io.github.authzenenforcer.core.enforce.RequestInferrer;
+import io.github.authzenenforcer.core.enforce.ResourceInferrer;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
 import io.github.authzenenforcer.core.model.Subject;
 import io.quarkus.runtime.Startup;
 
 /**
- * Produces the {@link AuthZenClient}, the {@link Enforcer} and the {@link SubjectResolver} as reserve beans: an
- * application replaces any of them by declaring its own bean of that type. The roles and the anonymous subject of the
- * configuration apply to the reserve {@link Enforcer}, whichever {@link SubjectResolver} it uses. A reserve bean without a
- * priority is not registered,
- * so each has one.
+ * Produces the {@link AuthZenClient}, the {@link Enforcer}, the {@link ResourceInferrer} and the
+ * {@link SubjectResolver} as reserve beans: an application replaces any of them by declaring its own bean of that type.
+ * The roles and the anonymous subject of the configuration apply to the reserve {@link Enforcer}, whichever
+ * {@link SubjectResolver} it uses. A reserve bean without a priority is not registered, so each has one.
  *
  * <p>
  * The PEP authenticates to the PDP with the application's {@link CredentialProvider} bean, when there is one.
@@ -50,11 +50,12 @@ public class EnforcerProducer {
     @Reserve
     @Priority(0)
     @Startup
-    Enforcer enforcer(AuthZenClient client, SubjectResolver subjects, AuthZenEnforcerConfig config) {
+    Enforcer enforcer(AuthZenClient client, SubjectResolver subjects, ResourceInferrer resources,
+            AuthZenEnforcerConfig config) {
         SubjectResolver resolver = CallerRoles.mapping(config.subject())
                 .map(mapping -> CallerRoles.resolver(subjects, mapping))
                 .orElse(subjects);
-        RequestInferrer.Builder inferrer = RequestInferrer.builder().subjectResolver(resolver);
+        RequestInferrer.Builder inferrer = RequestInferrer.builder().resourceInferrer(resources).subjectResolver(resolver);
         AuthZenEnforcerConfig.AnonymousConfig anonymous = config.anonymous();
         if (anonymous.enabled()) {
             inferrer.anonymousSubject(Subject.of(anonymous.type(), anonymous.id()));
@@ -69,6 +70,34 @@ public class EnforcerProducer {
                     + EnforcementResult.FORBIDDEN + " or " + EnforcementResult.SERVICE_UNAVAILABLE + ", not " + status);
         }
         return EnforcementPolicy.builder().errorStatus(status).failOpen(config.failOpen()).build();
+    }
+
+    // At startup, so that an invalid setting stops the application rather than its first request
+    @Produces
+    @Singleton
+    @Reserve
+    @Priority(0)
+    @Startup
+    ResourceInferrer resourceInferrer(AuthZenEnforcerConfig config) {
+        AuthZenEnforcerConfig.ResourceConfig resource = config.resource();
+        // An empty type would ask the PDP about {type: "", id: "documents"}, and surrounding spaces would defeat the
+        // check that no route infers the same type for a single resource
+        String collectionType = resource.collectionType();
+        if (collectionType.isBlank() || !collectionType.strip().equals(collectionType)
+                || collectionType.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalStateException("quarkus.authzen-enforcer.resource.collection-type must not be blank, start"
+                    + " or end with whitespace, or contain control characters");
+        }
+        if (resource.maxIdLength() <= 0) {
+            throw new IllegalStateException("quarkus.authzen-enforcer.resource.max-id-length must be positive, not "
+                    + resource.maxIdLength());
+        }
+        ResourceInferrer.Builder builder = ResourceInferrer.builder()
+                .singularize(resource.singularize())
+                .maxIdLength(resource.maxIdLength())
+                .collectionType(collectionType);
+        resource.typeNames().forEach(builder::typeName);
+        return builder.build();
     }
 
     // At startup, so that a malformed claim path stops the application rather than its first request. Quarkus

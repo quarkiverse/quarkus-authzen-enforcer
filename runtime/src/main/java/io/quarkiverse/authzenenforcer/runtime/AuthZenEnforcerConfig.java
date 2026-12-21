@@ -3,6 +3,7 @@ package io.quarkiverse.authzenenforcer.runtime;
 import java.util.Map;
 import java.util.Optional;
 
+import io.github.authzenenforcer.core.enforce.ResourceInferrer;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
 import io.quarkus.runtime.annotations.ConfigDocMapKey;
 import io.quarkus.runtime.annotations.ConfigPhase;
@@ -63,6 +64,58 @@ public interface AuthZenEnforcerConfig {
      * @return the anonymous caller configuration
      */
     AnonymousConfig anonymous();
+
+    /**
+     * The resource of the evaluation requests, inferred from the matched route template.
+     *
+     * @return the resource configuration
+     */
+    ResourceConfig resource();
+
+    /**
+     * Inference of the resource from the matched route template: its type from the static segment before the id
+     * variable, its id from that variable.
+     */
+    interface ResourceConfig {
+
+        /**
+         * Whether to turn plural route segments into singular resource types, such as {@code documents} into
+         * {@code document}. The rules are conservative: {@code ies} becomes {@code y}; {@code sses}, {@code xes},
+         * {@code zzes}, {@code ches} and {@code shes} lose {@code es}; any other final {@code s} is dropped, except in
+         * words ending in {@code ss}, {@code us} and {@code is}. Name irregular words in {@code type-names}.
+         *
+         * @return whether segments are singularized
+         */
+        @WithDefault("false")
+        boolean singularize();
+
+        /**
+         * Longest resource id accepted from a path parameter, in characters. A request with a longer id is denied
+         * without asking the PDP.
+         *
+         * @return the limit, a positive number
+         */
+        @WithDefault("" + ResourceInferrer.Builder.DEFAULT_MAX_ID_LENGTH)
+        int maxIdLength();
+
+        /**
+         * Resource type of a route segment, such as {@code analysis} for {@code analyses}, whether or not segments are
+         * singularized.
+         *
+         * @return the resource types by route segment
+         */
+        @ConfigDocMapKey("segment")
+        Map<String, String> typeNames();
+
+        /**
+         * Resource type of a collection route, such as {@code GET /documents}, whose id is the type of its resources:
+         * {@code {"type": "collection", "id": "documents"}}. Use a type that no single resource has.
+         *
+         * @return the type
+         */
+        @WithDefault(ResourceInferrer.Builder.DEFAULT_COLLECTION_TYPE)
+        String collectionType();
+    }
 
     /**
      * Callers that are not authenticated: by default they are denied without asking the PDP.
