@@ -10,7 +10,10 @@ import com.sun.net.httpserver.HttpServer;
 
 import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 
-/** A PDP that publishes no metadata and permits every request except for the resource id {@code denied}. */
+/**
+ * A PDP that publishes no metadata and permits every request except for the resource id {@code denied}, which it
+ * denies, and {@code unavailable}, for which it answers {@code 503}.
+ */
 public class FakePdpResource implements QuarkusTestResourceLifecycleManager {
 
     private HttpServer server;
@@ -26,6 +29,11 @@ public class FakePdpResource implements QuarkusTestResourceLifecycleManager {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             if (!exchange.getRequestURI().getPath().equals("/access/v1/evaluation")) {
                 exchange.sendResponseHeaders(404, -1);
+                exchange.close();
+                return;
+            }
+            if (body.contains("\"id\":\"unavailable\"")) {
+                exchange.sendResponseHeaders(503, -1);
                 exchange.close();
                 return;
             }
