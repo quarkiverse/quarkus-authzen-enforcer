@@ -17,6 +17,8 @@ import io.github.authzenenforcer.core.enforce.RequestDescription;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.vertx.http.runtime.security.HttpSecurityPolicy;
 import io.smallrye.mutiny.Uni;
+import io.vertx.core.Context;
+import io.vertx.core.Vertx;
 import io.vertx.ext.web.RoutingContext;
 
 /**
@@ -79,6 +81,7 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
             return CheckResult.deny();
         }
         String method = event.request().method().name();
+        Context context = Vertx.currentContext();
         return identity.onItem().transformToUni(caller -> {
             RequestDescription.Builder request = RequestDescription.builder()
                     .method(method)
@@ -90,13 +93,23 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
                     .map(claims -> roles ? CallerRoles.attach(claims, caller.getRoles()) : claims)
                     .ifPresent(request::claims);
             return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request.build(), PermissionSpec.none()));
-        }).onItemOrFailure().transform((result, error) -> {
+        }).emitOn(command -> onContext(context, command)).onItemOrFailure().transform((result, error) -> {
             if (error != null) {
                 LOG.warnf("The authzen policy failed with %s. Denied", error.getClass().getName());
                 return CheckResult.DENY;
             }
             return toCheckResult(result);
         });
+    }
+
+    // The PDP's answer arrives on a thread of the client, whose context class loader is not the application's: the
+    // result is handed back to the request's Vert.x context before it is mapped
+    private static void onContext(Context context, Runnable command) {
+        if (context == null) {
+            command.run();
+        } else {
+            context.runOnContext(ignored -> command.run());
+        }
     }
 
     // A deny becomes 403, or for an anonymous caller an authentication challenge, in Quarkus Security. A request

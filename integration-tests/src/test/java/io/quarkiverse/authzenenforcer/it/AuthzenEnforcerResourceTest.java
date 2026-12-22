@@ -27,6 +27,13 @@ public class AuthzenEnforcerResourceTest {
     }
 
     @Test
+    public void answersARequestWithoutADecisionWith503() {
+        given().auth().preemptive().basic("alice", "alice")
+                .when().get("/documents/unavailable")
+                .then().statusCode(503);
+    }
+
+    @Test
     public void rejectsAnAnonymousCaller() {
         given().when().get("/documents/42").then().statusCode(401);
     }
