@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -14,7 +16,8 @@ import io.vertx.core.json.JsonObject;
 /**
  * A PDP that publishes no metadata, records the evaluation requests, and denies the resource id {@code denied}
  * and the action {@code forbidden}. For the resource id {@code unavailable} it answers {@code 503}, as an unavailable
- * PDP, and for {@code rejected} {@code 401}, as a PDP that rejects the PEP's credential.
+ * PDP, for {@code rejected} {@code 401}, as a PDP that rejects the PEP's credential, and for {@code slow} it answers
+ * after {@link #SLOW}. It also records the path of every request, the metadata request included.
  *
  * <p>
  * The test class is loaded twice, by JUnit and by the Quarkus application class loader. One server serves both:
@@ -28,6 +31,10 @@ final class FakePdp {
 
     private static final String URL_KEY = FakePdp.class.getName() + ".url";
     private static final String RECORD_KEY = FakePdp.class.getName() + ".record";
+    private static final String PATHS_KEY = FakePdp.class.getName() + ".paths";
+
+    /** How long the PDP takes to answer for the resource id {@code slow}. */
+    static final Duration SLOW = Duration.ofSeconds(2);
 
     private FakePdp() {
     }
@@ -58,8 +65,19 @@ final class FakePdp {
         return new JsonObject(bodies.get(0));
     }
 
+    /** Returns the paths of all requests since the last {@link #clear()}, in their order. */
+    static List<String> paths() {
+        return List.copyOf(pathRecord());
+    }
+
     static void clear() {
         record().clear();
+        pathRecord().clear();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> pathRecord() {
+        return (List<String>) System.getProperties().computeIfAbsent(PATHS_KEY, k -> new CopyOnWriteArrayList<String>());
     }
 
     @SuppressWarnings("unchecked")
@@ -75,6 +93,7 @@ final class FakePdp {
             throw new UncheckedIOException(e);
         }
         server.createContext("/", exchange -> {
+            pathRecord().add(exchange.getRequestURI().getPath());
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             if (!exchange.getRequestURI().getPath().equals("/access/v1/evaluation")) {
                 exchange.sendResponseHeaders(404, -1);
@@ -84,6 +103,9 @@ final class FakePdp {
             record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization") });
             JsonObject request = new JsonObject(body);
             String resourceId = request.getJsonObject("resource").getString("id");
+            if ("slow".equals(resourceId)) {
+                pause();
+            }
             if ("unavailable".equals(resourceId) || "rejected".equals(resourceId)) {
                 exchange.sendResponseHeaders("unavailable".equals(resourceId) ? 503 : 401, -1);
                 exchange.close();
@@ -97,7 +119,21 @@ final class FakePdp {
             exchange.getResponseBody().write(out);
             exchange.close();
         });
+        // A slow answer must not hold up the requests of other tests
+        server.setExecutor(Executors.newCachedThreadPool(task -> {
+            Thread thread = new Thread(task, "fake-pdp");
+            thread.setDaemon(true);
+            return thread;
+        }));
         server.start();
         return server;
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(SLOW);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

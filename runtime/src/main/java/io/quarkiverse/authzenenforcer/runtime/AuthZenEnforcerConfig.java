@@ -1,8 +1,10 @@
 package io.quarkiverse.authzenenforcer.runtime;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 
+import io.github.authzenenforcer.core.client.AuthZenClient;
 import io.github.authzenenforcer.core.enforce.ResourceInferrer;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
 import io.quarkus.runtime.annotations.ConfigDocMapKey;
@@ -19,13 +21,11 @@ import io.smallrye.config.WithDefault;
 public interface AuthZenEnforcerConfig {
 
     /**
-     * Base URL of the Policy Decision Point (PDP), for example {@code https://pdp.example.com}.
+     * The Policy Decision Point (PDP) and the client that calls it.
      *
-     * The endpoints are discovered from the PDP metadata at {@code /.well-known/authzen-configuration}
-     * below this URL; when the PDP publishes no metadata ({@code 404}), the default paths of the AuthZEN
-     * Authorization API are used. Every other failure to read the metadata denies.
+     * @return the PDP configuration
      */
-    String pdpUrl();
+    PdpConfig pdp();
 
     /**
      * HTTP status of a request for which no decision could be obtained: {@code 403}, which tells the client nothing
@@ -71,6 +71,57 @@ public interface AuthZenEnforcerConfig {
      * @return the resource configuration
      */
     ResourceConfig resource();
+
+    /**
+     * The Policy Decision Point (PDP) and the client that calls it. An invalid value stops the application at startup.
+     */
+    interface PdpConfig {
+
+        /**
+         * Base URL of the PDP, for example {@code https://pdp.example.com}.
+         *
+         * @return the base URL
+         */
+        String url();
+
+        /**
+         * Timeout for establishing a connection to the PDP. Must be positive.
+         *
+         * @return the connect timeout
+         */
+        @WithDefault("5s")
+        Duration connectTimeout();
+
+        /**
+         * Timeout for one request to the PDP, from asking the credential provider for the credential until the
+         * complete response is received. No retry starts once it has passed since the first attempt. Must be positive.
+         *
+         * @return the request timeout
+         */
+        @WithDefault("5s")
+        Duration requestTimeout();
+
+        /**
+         * How often a request is repeated after a failure that is likely to be transient: a connection failure, or
+         * HTTP {@code 429}, {@code 502}, {@code 503} or {@code 504}. From {@code 0}, which disables retries, to
+         * {@code 10}. AuthZEN requests have no side effects, so repeating them is safe.
+         *
+         * @return the maximum number of retries
+         */
+        @WithDefault("" + AuthZenClient.Builder.DEFAULT_MAX_RETRIES)
+        int maxRetries();
+
+        /**
+         * Whether the endpoints are discovered from the PDP metadata at {@code /.well-known/authzen-configuration}
+         * below the URL. When the PDP publishes no metadata ({@code 404}), the default paths of the AuthZEN
+         * Authorization API are used; every other failure to read the metadata denies. When disabled, the default
+         * paths are used without asking.
+         *
+         * @return whether to discover the endpoints
+         */
+        @WithDefault("true")
+        boolean discovery();
+    }
 
     /**
      * Inference of the resource from the matched route template: its type from the static segment before the id

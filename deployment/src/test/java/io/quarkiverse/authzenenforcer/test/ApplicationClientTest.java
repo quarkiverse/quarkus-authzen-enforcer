@@ -37,7 +37,7 @@ class ApplicationClientTest {
 
         @Produces
         @Singleton
-        AuthZenClient client(@ConfigProperty(name = "quarkus.authzen-enforcer.pdp-url") String pdpUrl) {
+        AuthZenClient client(@ConfigProperty(name = "quarkus.authzen-enforcer.pdp.url") String pdpUrl) {
             return AuthZenClient.builder().pdpUrl(pdpUrl)
                     .credentials(() -> AccessCredential.bearer("from-the-application"))
                     .build();

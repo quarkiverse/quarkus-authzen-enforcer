@@ -44,11 +44,17 @@ Set the base URL of the PDP:
 
 [source,properties]
 ----
-quarkus.authzen-enforcer.pdp-url=https://pdp.example.com
+quarkus.authzen-enforcer.pdp.url=https://pdp.example.com
 ----
 
 The endpoints are discovered from the PDP metadata at `/.well-known/authzen-configuration`. When
-the PDP publishes no metadata (`404`), the default paths of the Authorization API are used.
+the PDP publishes no metadata (`404`), the default paths of the Authorization API are used. With
+`quarkus.authzen-enforcer.pdp.discovery=false` they are used without asking.
+
+`pdp.connect-timeout` and `pdp.request-timeout` bound each request to the PDP, and
+`pdp.max-retries` sets how often a request that failed transiently is repeated; see the
+<<extension-configuration-reference>> for the defaults. An invalid value stops the application at
+startup.
 
 Bind the policy to a resource class or method with `@AuthorizationPolicy`:
 

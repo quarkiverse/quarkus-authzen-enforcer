@@ -17,7 +17,7 @@ public class SingleAttemptClient {
 
     @Produces
     @Singleton
-    AuthZenClient client(@ConfigProperty(name = "quarkus.authzen-enforcer.pdp-url") String pdpUrl) {
+    AuthZenClient client(@ConfigProperty(name = "quarkus.authzen-enforcer.pdp.url") String pdpUrl) {
         return AuthZenClient.builder().pdpUrl(pdpUrl)
                 .maxRetries(0)
                 .circuitBreaker(CircuitBreakerOptions.disabled())
