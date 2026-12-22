@@ -13,7 +13,7 @@ final class TestApp {
 
     static QuarkusExtensionTest withPdpAndUsers(QuarkusExtensionTest test) {
         return test
-                .overrideConfigKey("quarkus.authzen-enforcer.pdp-url", FakePdp.url())
+                .overrideConfigKey("quarkus.authzen-enforcer.pdp.url", FakePdp.url())
                 .overrideConfigKey("quarkus.http.auth.basic", "true")
                 .overrideConfigKey("quarkus.security.users.embedded.enabled", "true")
                 .overrideConfigKey("quarkus.security.users.embedded.plain-text", "true")

@@ -17,7 +17,7 @@ policy.
 ## Example
 
 ```properties
-quarkus.authzen-enforcer.pdp-url=https://pdp.example.com
+quarkus.authzen-enforcer.pdp.url=https://pdp.example.com
 ```
 
 ```java

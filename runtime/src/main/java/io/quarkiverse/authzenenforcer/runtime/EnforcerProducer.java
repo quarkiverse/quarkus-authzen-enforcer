@@ -1,5 +1,7 @@
 package io.quarkiverse.authzenenforcer.runtime;
 
+import java.util.function.Consumer;
+
 import jakarta.annotation.Priority;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
@@ -35,12 +37,26 @@ public class EnforcerProducer {
     @Reserve
     @Priority(0)
     AuthZenClient authZenClient(AuthZenEnforcerConfig config, Instance<CredentialProvider> credentials) {
-        AuthZenClient.Builder builder = AuthZenClient.builder().pdpUrl(config.pdpUrl());
+        AuthZenEnforcerConfig.PdpConfig pdp = config.pdp();
+        AuthZenClient.Builder builder = AuthZenClient.builder().pdpUrl(pdp.url()).discovery(pdp.discovery());
+        // The client checks the values; the message names the setting
+        set("pdp.connect-timeout", pdp.connectTimeout(), builder::connectTimeout);
+        set("pdp.request-timeout", pdp.requestTimeout(), builder::requestTimeout);
+        set("pdp.max-retries", pdp.maxRetries(), builder::maxRetries);
         // Not isResolvable(): two providers must fail the application, not leave the PEP without a credential
         if (!credentials.isUnsatisfied()) {
             builder.credentials(credentials.get());
         }
         return builder.build();
+    }
+
+    private static <T> void set(String name, T value, Consumer<T> setter) {
+        try {
+            setter.accept(value);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException(
+                    "quarkus.authzen-enforcer." + name + "=" + value + " is invalid: " + e.getMessage(), e);
+        }
     }
 
     // At startup, so that inconsistent role, anonymous or error status settings stop the application rather than its

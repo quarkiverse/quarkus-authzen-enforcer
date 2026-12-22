@@ -7,15 +7,15 @@ h|[.header-title]##Configuration property##
 h|Type
 h|Default
 
-a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url[`+++quarkus.authzen-enforcer.pdp-url+++`]##
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url[`+++quarkus.authzen-enforcer.pdp.url+++`]##
 ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.authzen-enforcer.pdp-url+++[]
+config_property_copy_button:+++quarkus.authzen-enforcer.pdp.url+++[]
 endif::add-copy-button-to-config-props[]
 
 
 [.description]
 --
-Base URL of the Policy Decision Point (PDP), for example `https://pdp.example.com`. The endpoints are discovered from the PDP metadata at `/.well-known/authzen-configuration` below this URL; when the PDP publishes no metadata (`404`), the default paths of the AuthZEN Authorization API are used. Every other failure to read the metadata denies.
+Base URL of the PDP, for example `https://pdp.example.com`.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -27,6 +27,90 @@ endif::add-copy-button-to-env-var[]
 --
 |string
 |required icon:exclamation-circle[title=Configuration property is required]
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-connect-timeout]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-connect-timeout[`+++quarkus.authzen-enforcer.pdp.connect-timeout+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.pdp.connect-timeout+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Timeout for establishing a connection to the PDP. Must be positive.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PDP_CONNECT_TIMEOUT+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PDP_CONNECT_TIMEOUT+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-authzen-enforcer_quarkus-authzen-enforcer[icon:question-circle[title=More information about the Duration format]]
+|`+++5S+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-request-timeout]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-request-timeout[`+++quarkus.authzen-enforcer.pdp.request-timeout+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.pdp.request-timeout+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Timeout for one request to the PDP, from asking the credential provider for the credential until the complete response is received. No retry starts once it has passed since the first attempt. Must be positive.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PDP_REQUEST_TIMEOUT+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PDP_REQUEST_TIMEOUT+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-authzen-enforcer_quarkus-authzen-enforcer[icon:question-circle[title=More information about the Duration format]]
+|`+++5S+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-max-retries]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-max-retries[`+++quarkus.authzen-enforcer.pdp.max-retries+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.pdp.max-retries+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+How often a request is repeated after a failure that is likely to be transient: a connection failure, or HTTP `429`, `502`, `503` or `504`. From `0`, which disables retries, to `10`. AuthZEN requests have no side effects, so repeating them is safe.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PDP_MAX_RETRIES+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PDP_MAX_RETRIES+++`
+endif::add-copy-button-to-env-var[]
+--
+|int
+|`+++3+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-discovery]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-discovery[`+++quarkus.authzen-enforcer.pdp.discovery+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.pdp.discovery+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether the endpoints are discovered from the PDP metadata at `/.well-known/authzen-configuration` below the URL. When the PDP publishes no metadata (`404`), the default paths of the AuthZEN Authorization API are used; every other failure to read the metadata denies. When disabled, the default paths are used without asking.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PDP_DISCOVERY+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PDP_DISCOVERY+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
 
 a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-error-status]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-error-status[`+++quarkus.authzen-enforcer.error-status+++`]##
 ifdef::add-copy-button-to-config-props[]
@@ -345,3 +429,22 @@ endif::add-copy-button-to-env-var[]
 
 |===
 
+ifndef::no-duration-note[]
+[NOTE]
+[id=duration-note-anchor-quarkus-authzen-enforcer_quarkus-authzen-enforcer]
+.About the Duration format
+====
+To write duration values, use the standard `java.time.Duration` format.
+See the link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html#parse(java.lang.CharSequence)[Duration#parse() Java API documentation] for more information.
+
+You can also use a simplified format, starting with a number:
+
+* If the value is only a number, it represents time in seconds.
+* If the value is a number followed by `ms`, it represents time in milliseconds.
+
+In other cases, the simplified format is translated to the `java.time.Duration` format for parsing:
+
+* If the value is a number followed by `h`, `m`, or `s`, it is prefixed with `PT`.
+* If the value is a number followed by `d`, it is prefixed with `P`.
+====
+endif::no-duration-note[]

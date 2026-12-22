@@ -47,7 +47,7 @@ public class FakePdpResource implements QuarkusTestResourceLifecycleManager {
             exchange.close();
         });
         server.start();
-        return Map.of("quarkus.authzen-enforcer.pdp-url", "http://127.0.0.1:" + server.getAddress().getPort());
+        return Map.of("quarkus.authzen-enforcer.pdp.url", "http://127.0.0.1:" + server.getAddress().getPort());
     }
 
     @Override
