@@ -26,8 +26,9 @@ import io.quarkus.runtime.Startup;
  * {@link SubjectResolver} it uses. A reserve bean without a priority is not registered, so each has one.
  *
  * <p>
- * The PEP authenticates to the PDP with the application's {@link CredentialProvider} bean, when there is one.
- * Without such a bean, requests to the PDP carry no credential.
+ * The PEP authenticates to the PDP with the application's {@link CredentialProvider} bean, when there is one, or with
+ * a token of a Quarkus OIDC client, when {@code quarkus.authzen-enforcer.oidc-client.enabled} is set. Without either,
+ * requests to the PDP carry no credential.
  */
 @Singleton
 public class EnforcerProducer {
@@ -36,15 +37,28 @@ public class EnforcerProducer {
     @Singleton
     @Reserve
     @Priority(0)
-    AuthZenClient authZenClient(AuthZenEnforcerConfig config, Instance<CredentialProvider> credentials) {
+    AuthZenClient authZenClient(AuthZenEnforcerConfig config, Instance<CredentialProvider> credentials,
+            Instance<OidcClientCredentialsFactory> oidcClients) {
         AuthZenEnforcerConfig.PdpConfig pdp = config.pdp();
         AuthZenClient.Builder builder = AuthZenClient.builder().pdpUrl(pdp.url()).discovery(pdp.discovery());
         // The client checks the values; the message names the setting
         set("pdp.connect-timeout", pdp.connectTimeout(), builder::connectTimeout);
         set("pdp.request-timeout", pdp.requestTimeout(), builder::requestTimeout);
         set("pdp.max-retries", pdp.maxRetries(), builder::maxRetries);
-        // Not isResolvable(): two providers must fail the application, not leave the PEP without a credential
-        if (!credentials.isUnsatisfied()) {
+        AuthZenEnforcerConfig.OidcClientConfig oidcClient = config.oidcClient();
+        if (oidcClient.enabled()) {
+            // Two sources of the PEP's credential must fail the application, not leave it to chance which one is used
+            if (!credentials.isUnsatisfied()) {
+                throw new IllegalStateException("quarkus.authzen-enforcer.oidc-client.enabled=true and a "
+                        + "CredentialProvider bean both supply the PEP's credential; keep one of them");
+            }
+            if (oidcClients.isUnsatisfied()) {
+                throw new IllegalStateException("quarkus.authzen-enforcer.oidc-client.enabled=true needs the Quarkus"
+                        + " OIDC client extension, quarkus-oidc-client");
+            }
+            builder.credentials(oidcClients.get().credentials(oidcClient.name(), pdp.requestTimeout()));
+        } else if (!credentials.isUnsatisfied()) {
+            // Not isResolvable(): two providers must fail the application, not leave the PEP without a credential
             builder.credentials(credentials.get());
         }
         return builder.build();

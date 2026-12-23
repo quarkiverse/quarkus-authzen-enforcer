@@ -73,6 +73,43 @@ public interface AuthZenEnforcerConfig {
     ResourceConfig resource();
 
     /**
+     * The credential of the PEP from a Quarkus OIDC client.
+     *
+     * @return the OIDC client configuration
+     */
+    OidcClientConfig oidcClient();
+
+    /**
+     * The credential the PEP presents to the PDP, from a client of the Quarkus OIDC client extension
+     * ({@code quarkus-oidc-client}), typically with the client credentials grant. The PEP authenticates with its own
+     * identity: the token goes to the PDP with every request, so the client must not serve another audience.
+     *
+     * The token is a bearer token. It is cached until shortly before it expires, by the client's
+     * {@code refresh-token-time-skew} when it is set, otherwise by 60 seconds but by at most half its lifetime, and
+     * requested again when the PDP rejects it. A token request that takes longer than {@code pdp.request-timeout} is cancelled.
+     * An application that also
+     * declares a {@code CredentialProvider} bean, or that enables this without the OIDC client extension, stops at
+     * startup.
+     */
+    interface OidcClientConfig {
+
+        /**
+         * Whether the PEP authenticates to the PDP with a token of an OIDC client.
+         *
+         * @return whether the OIDC client supplies the credential
+         */
+        @WithDefault("false")
+        boolean enabled();
+
+        /**
+         * Name of the OIDC client, as in {@code quarkus.oidc-client.<name>.*}. Without it, the default client is used.
+         *
+         * @return the name of the client
+         */
+        Optional<String> name();
+    }
+
+    /**
      * The Policy Decision Point (PDP) and the client that calls it. An invalid value stops the application at startup.
      */
     interface PdpConfig {

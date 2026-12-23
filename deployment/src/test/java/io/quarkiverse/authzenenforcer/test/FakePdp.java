@@ -8,7 +8,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import io.vertx.core.json.JsonObject;
@@ -17,7 +19,8 @@ import io.vertx.core.json.JsonObject;
  * A PDP that publishes no metadata, records the evaluation requests, and denies the resource id {@code denied}
  * and the action {@code forbidden}. For the resource id {@code unavailable} it answers {@code 503}, as an unavailable
  * PDP, for {@code rejected} {@code 401}, as a PDP that rejects the PEP's credential, and for {@code slow} it answers
- * after {@link #SLOW}. It also records the path of every request, the metadata request included.
+ * after {@link #SLOW}. It also records the path of every request, the metadata request included, and issues tokens
+ * at {@link #TOKEN_PATH}.
  *
  * <p>
  * The test class is loaded twice, by JUnit and by the Quarkus application class loader. One server serves both:
@@ -32,6 +35,10 @@ final class FakePdp {
     private static final String URL_KEY = FakePdp.class.getName() + ".url";
     private static final String RECORD_KEY = FakePdp.class.getName() + ".record";
     private static final String PATHS_KEY = FakePdp.class.getName() + ".paths";
+    private static final String TOKENS_KEY = FakePdp.class.getName() + ".tokens";
+
+    /** Path of the token endpoint, which issues the bearer tokens {@code oidc-token-1}, {@code oidc-token-2}, ... */
+    static final String TOKEN_PATH = "/token";
 
     /** How long the PDP takes to answer for the resource id {@code slow}. */
     static final Duration SLOW = Duration.ofSeconds(2);
@@ -95,6 +102,10 @@ final class FakePdp {
         server.createContext("/", exchange -> {
             pathRecord().add(exchange.getRequestURI().getPath());
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            if (exchange.getRequestURI().getPath().equals(TOKEN_PATH)) {
+                issueToken(exchange);
+                return;
+            }
             if (!exchange.getRequestURI().getPath().equals("/access/v1/evaluation")) {
                 exchange.sendResponseHeaders(404, -1);
                 exchange.close();
@@ -127,6 +138,21 @@ final class FakePdp {
         }));
         server.start();
         return server;
+    }
+
+    // Client credentials grant; the tokens are numbered, so that the tests see which one the PEP sent
+    private static void issueToken(HttpExchange exchange) throws IOException {
+        int number = tokenCounter().incrementAndGet();
+        byte[] out = ("{\"access_token\":\"oidc-token-" + number
+                + "\",\"token_type\":\"Bearer\",\"expires_in\":300}").getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(200, out.length);
+        exchange.getResponseBody().write(out);
+        exchange.close();
+    }
+
+    private static AtomicInteger tokenCounter() {
+        return (AtomicInteger) System.getProperties().computeIfAbsent(TOKENS_KEY, k -> new AtomicInteger());
     }
 
     private static void pause() {

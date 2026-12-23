@@ -36,6 +36,17 @@
             <artifactId>jakarta.json-api</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Only for the PEP's credential from an OIDC client, when the application has the Quarkus OIDC client -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-oidc-client</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
