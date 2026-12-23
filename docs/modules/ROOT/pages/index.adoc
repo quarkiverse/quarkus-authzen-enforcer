@@ -127,6 +127,19 @@ is longer than `quarkus.authzen-enforcer.resource.max-id-length` is denied as we
 The `quarkus.authzen-enforcer.resource.*` properties turn plural segments into singular types, name
 the type of a segment, and change the collection type.
 
+At startup, the extension checks each resource method bound to the policy with the configuration of
+the running application, and logs a warning for each route whose requests will be denied this way:
+
+[source]
+----
+WARN  Requests to org.acme.ReportResource#list (GET /{tenant}/reports) will be denied without asking the PDP: Cannot infer the resource of route /{tenant}/reports: path variable tenant does not follow a static segment
+----
+
+The application still starts, and the requests are still denied. The methods of a sub-resource,
+returned by a sub-resource locator, are not checked at startup: their route depends on the locators
+that a request goes through. With the `io.quarkiverse.authzenenforcer` category at `DEBUG`, the log
+names each route that was checked and each method that was not.
+
 === Subject
 
 The subject comes from the claims of the caller's JWT principal (Quarkus OIDC or SmallRye JWT): its

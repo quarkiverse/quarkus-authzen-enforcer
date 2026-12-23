@@ -13,6 +13,9 @@ final class TestApp {
     /** {@code Authorization} header value of the user {@code alice}. */
     static final String ALICE = "Basic YWxpY2U6YWxpY2U=";
 
+    // The logger of the startup check of the routes bound to the policy
+    static final String ROUTES_CHECK_LOGGER = "io.quarkiverse.authzenenforcer.runtime.ProtectedRoutesCheck";
+
     private TestApp() {
     }
 
