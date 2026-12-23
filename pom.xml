@@ -18,6 +18,14 @@
         <module>runtime</module>
     </modules>
 
+    <developers>
+        <developer>
+            <id>hakdogan</id>
+            <name>Hüseyin Akdoğan</name>
+            <url>https://github.com/hakdogan</url>
+        </developer>
+    </developers>
+
     <scm>
         <connection>scm:git:git@github.com:quarkiverse/quarkus-authzen-enforcer.git</connection>
         <developerConnection>scm:git:git@github.com:quarkiverse/quarkus-authzen-enforcer.git</developerConnection>
