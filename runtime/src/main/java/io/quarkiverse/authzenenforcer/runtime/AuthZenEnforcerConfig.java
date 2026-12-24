@@ -80,6 +80,35 @@ public interface AuthZenEnforcerConfig {
     OidcClientConfig oidcClient();
 
     /**
+     * Permission checks of Quarkus Security, such as those of {@code @PermissionsAllowed}, answered by the PDP.
+     *
+     * @return the permissions configuration
+     */
+    PermissionsConfig permissions();
+
+    interface PermissionsConfig {
+
+        /**
+         * Whether the PDP answers the permission checks of Quarkus Security, such as {@code @PermissionsAllowed("doc:read")}.
+         * The name of a permission is the id of the resource, of the type below, and every one of its actions must be
+         * permitted. A permission without actions is denied. A permission that a {@code @PermissionChecker} method of
+         * the application decides is left to that method.
+         *
+         * @return whether the PDP answers permission checks
+         */
+        @WithDefault("false")
+        boolean enabled();
+
+        /**
+         * Type of the resource of a permission check, such as {@code document}. Required when permission checks are
+         * enabled.
+         *
+         * @return the type
+         */
+        Optional<String> resourceType();
+    }
+
+    /**
      * The credential the PEP presents to the PDP, from a client of the Quarkus OIDC client extension
      * ({@code quarkus-oidc-client}), typically with the client credentials grant. The PEP authenticates with its own
      * identity: the token goes to the PDP with every request, so the client must not serve another audience.

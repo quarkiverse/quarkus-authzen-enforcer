@@ -42,6 +42,12 @@
             <artifactId>quarkus-oidc-client</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Only for the permission checks of Quarkus Security, when the application has it -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-security</artifactId>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

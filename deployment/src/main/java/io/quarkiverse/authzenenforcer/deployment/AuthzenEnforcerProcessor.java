@@ -73,6 +73,18 @@ class AuthzenEnforcerProcessor {
         }
     }
 
+    @BuildStep
+    void permissionChecks(Capabilities capabilities, BuildProducer<AdditionalBeanBuildItem> beans) {
+        // Only with Quarkus Security, which checks the permissions: the augmentor refers to its classes. Quarkus looks
+        // augmentors up by type, so no injection point keeps it; it is package-private, as nothing else uses it
+        if (capabilities.isPresent(Capability.SECURITY)) {
+            beans.produce(AdditionalBeanBuildItem.builder()
+                    .addBeanClasses("io.quarkiverse.authzenenforcer.runtime.PermissionCheckAugmentor")
+                    .setUnremovable()
+                    .build());
+        }
+    }
+
     /**
      * Finds the resource methods bound to the policy, with the route template that Quarkus REST reports for them at
      * request time, for the check at startup, when the configuration of the running application is known.

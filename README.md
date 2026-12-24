@@ -7,7 +7,7 @@ may perform the request, and lets the request through only when the PDP permits 
 
 It is built on [authzen-enforcer](https://github.com/authzenenforcer/authzen-enforcer), a Java
 AuthZEN client with no runtime dependencies, and plugs into Quarkus Security as an HTTP security
-policy.
+policy. Optionally, the PDP also answers the permission checks of `@PermissionsAllowed`.
 
 > **Status:** early development, not yet released. Configuration and behavior may change before
 > the first release.

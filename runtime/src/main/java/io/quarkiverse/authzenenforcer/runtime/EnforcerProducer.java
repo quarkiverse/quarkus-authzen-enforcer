@@ -82,6 +82,11 @@ public class EnforcerProducer {
     @Startup
     Enforcer enforcer(AuthZenClient client, SubjectResolver subjects, ResourceInferrer resources,
             AuthZenEnforcerConfig config) {
+        // Without Quarkus Security, nothing checks permissions: the opt-in must fail the application, not do nothing
+        if (config.permissions().enabled() && !present("io.quarkus.security.runtime.QuarkusSecurityIdentity")) {
+            throw new IllegalStateException("quarkus.authzen-enforcer.permissions.enabled=true needs the Quarkus"
+                    + " Security extension, quarkus-security");
+        }
         SubjectResolver resolver = CallerRoles.mapping(config.subject())
                 .map(mapping -> CallerRoles.resolver(subjects, mapping))
                 .orElse(subjects);
@@ -91,6 +96,15 @@ public class EnforcerProducer {
             inferrer.anonymousSubject(Subject.of(anonymous.type(), anonymous.id()));
         }
         return Enforcer.builder(client).inferrer(inferrer.build()).policy(policy(config)).build();
+    }
+
+    private static boolean present(String className) {
+        try {
+            Class.forName(className, false, EnforcerProducer.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
     }
 
     private static EnforcementPolicy policy(AuthZenEnforcerConfig config) {
