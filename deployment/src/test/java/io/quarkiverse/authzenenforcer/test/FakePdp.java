@@ -17,7 +17,9 @@ import io.vertx.core.json.JsonObject;
 
 /**
  * A PDP that publishes no metadata, records the evaluation requests, and denies the resource id {@code denied}
- * and the action {@code forbidden}. For the resource id {@code unavailable} it answers {@code 503}, as an unavailable
+ * and the action {@code forbidden}. It answers Access Evaluations requests too, with the defaults of the request and
+ * {@code deny_on_first_deny} when the request asks for it. For the resource id {@code unavailable} it answers {@code 503}, as
+ * an unavailable
  * PDP, for {@code rejected} {@code 401}, as a PDP that rejects the PEP's credential, and for {@code slow} it answers
  * after {@link #SLOW}. It also records the path of every request, the metadata request included, and issues tokens
  * at {@link #TOKEN_PATH}.
@@ -106,6 +108,11 @@ final class FakePdp {
                 issueToken(exchange);
                 return;
             }
+            if (exchange.getRequestURI().getPath().equals("/access/v1/evaluations")) {
+                record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization") });
+                evaluations(exchange, new JsonObject(body));
+                return;
+            }
             if (!exchange.getRequestURI().getPath().equals("/access/v1/evaluation")) {
                 exchange.sendResponseHeaders(404, -1);
                 exchange.close();
@@ -138,6 +145,35 @@ final class FakePdp {
         }));
         server.start();
         return server;
+    }
+
+    private static void evaluations(HttpExchange exchange, JsonObject request) throws IOException {
+        JsonObject options = request.getJsonObject("options");
+        boolean stopAtDeny = options != null && "deny_on_first_deny".equals(options.getString("evaluations_semantic"));
+        StringBuilder out = new StringBuilder("{\"evaluations\":[");
+        int answered = 0;
+        for (Object item : request.getJsonArray("evaluations")) {
+            JsonObject evaluation = (JsonObject) item;
+            JsonObject resource = evaluation.containsKey("resource") ? evaluation.getJsonObject("resource")
+                    : request.getJsonObject("resource");
+            JsonObject action = evaluation.containsKey("action") ? evaluation.getJsonObject("action")
+                    : request.getJsonObject("action");
+            if ("unavailable".equals(resource.getString("id"))) {
+                exchange.sendResponseHeaders(503, -1);
+                exchange.close();
+                return;
+            }
+            boolean deny = "denied".equals(resource.getString("id")) || "forbidden".equals(action.getString("name"));
+            out.append(answered++ == 0 ? "" : ",").append("{\"decision\":").append(!deny).append('}');
+            if (deny && stopAtDeny) {
+                break;
+            }
+        }
+        byte[] bytes = out.append("]}").toString().getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
     }
 
     // Client credentials grant; the tokens are numbered, so that the tests see which one the PEP sent
