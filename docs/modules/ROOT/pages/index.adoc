@@ -135,7 +135,8 @@ the running application, and logs a warning for each route whose requests will b
 WARN  Requests to org.acme.ReportResource#list (GET /{tenant}/reports) will be denied without asking the PDP: Cannot infer the resource of route /{tenant}/reports: path variable tenant does not follow a static segment
 ----
 
-The application still starts, and the requests are still denied. The methods of a sub-resource,
+The application still starts, and the requests are still denied; <<Explicit values>> let such a
+route name its request. The methods of a sub-resource,
 returned by a sub-resource locator, are not checked at startup: their route depends on the locators
 that a request goes through. With the `io.quarkiverse.authzenenforcer` category at `DEBUG`, the log
 names each route that was checked and each method that was not.
@@ -160,6 +161,71 @@ property. The `keycloak` profile adds the roles, client roles and groups of a Ke
 
 Anonymous callers are denied without asking the PDP, unless
 `quarkus.authzen-enforcer.anonymous.enabled` gives them a subject.
+
+=== Explicit values
+
+Not every request is what its route suggests: `POST /orders/{id}/cancel` cancels rather than
+creates, and `/{tenant}/invoices` has no static segment before its first variable. Bind such a
+resource class or method to a policy of its own, `authzen:<name>`, and give the values in
+configuration:
+
+[source,java]
+----
+@POST
+@Path("/{id}/cancel")
+@AuthorizationPolicy(name = "authzen:cancel")
+public void cancel(@PathParam("id") String id) {
+    ...
+}
+----
+
+[source,properties]
+----
+quarkus.authzen-enforcer.policies.cancel.action=cancel
+quarkus.authzen-enforcer.policies.cancel.resource-type=order
+quarkus.authzen-enforcer.policies.cancel.resource-id={id}
+quarkus.authzen-enforcer.policies.cancel.resource-properties.channel=web
+----
+
+For `POST /orders/7/cancel`, the PDP receives:
+
+[source,json]
+----
+{
+  "subject": { "type": "user", "id": "alice" },
+  "action": { "name": "cancel" },
+  "resource": { "type": "order", "id": "7", "properties": { "channel": "web" } }
+}
+----
+
+Each value replaces only its own part of what is inferred from the route: `action`,
+`resource-type`, `resource-id`, each of `resource-properties.<name>`, and `context.<name>`, a member
+of the request context. A value that is exactly a path parameter in braces, such as `{id}`, is the
+value of that parameter in the request; any other value is taken literally. Take the id from a path
+parameter or a literal, never from a query parameter or a header. Every path parameter gets the
+checks of an inferred id, whether a value uses it or not: a request with one that is empty, longer
+than `quarkus.authzen-enforcer.resource.max-id-length` or holds a control character is denied
+without asking the PDP.
+
+Whether the resource is a collection, and so the default action, still comes from the route. On a
+route that cannot be inferred, such as `GET /{tenant}/invoices`, a type and an id together name a
+single resource, so a collection there needs its action too:
+
+[source,properties]
+----
+quarkus.authzen-enforcer.policies.invoices.action=list
+quarkus.authzen-enforcer.policies.invoices.resource-type=collection
+quarkus.authzen-enforcer.policies.invoices.resource-id=invoices
+quarkus.authzen-enforcer.policies.invoices.resource-properties.tenant={tenant}
+----
+
+A method's own binding replaces the binding of its class, as everywhere in Quarkus Security. The
+name after `authzen:` consists of letters, digits, `-` and `_`. A name that does not match between
+code and configuration stops the application at startup: a policy `authzen:<name>` without values
+in `quarkus.authzen-enforcer.policies.<name>`, values that no resource class or method is bound to,
+and values that use a path parameter that a route bound to their policy does not have. A value that
+is blank or starts or ends with whitespace stops it too. The startup check of the routes takes the
+explicit values into account.
 
 == Decisions and failures
 

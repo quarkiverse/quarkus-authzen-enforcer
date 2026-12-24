@@ -469,6 +469,111 @@ endif::add-copy-button-to-env-var[]
 |string
 |
 
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-action]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-action[`+++quarkus.authzen-enforcer.policies."policy-name".action+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.policies."policy-name".action+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Action, such as `cancel`, instead of the one of the HTTP method.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__ACTION+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__ACTION+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-resource-type]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-resource-type[`+++quarkus.authzen-enforcer.policies."policy-name".resource-type+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.policies."policy-name".resource-type+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Resource type, instead of the static segment of the route.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__RESOURCE_TYPE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__RESOURCE_TYPE+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-resource-id]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-resource-id[`+++quarkus.authzen-enforcer.policies."policy-name".resource-id+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.policies."policy-name".resource-id+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Resource id, such as `++{++id++}++`, instead of the path parameter of the route.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__RESOURCE_ID+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__RESOURCE_ID+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-resource-properties-property-name]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-resource-properties-property-name[`+++quarkus.authzen-enforcer.policies."policy-name".resource-properties."property-name"+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.policies."policy-name".resource-properties."property-name"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Resource properties, by name. Each replaces only the inferred property of the same name, such as `parent`.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__RESOURCE_PROPERTIES__PROPERTY_NAME_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__RESOURCE_PROPERTIES__PROPERTY_NAME_+++`
+endif::add-copy-button-to-env-var[]
+--
+|Map<String,String>
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-context-member-name]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-context-member-name[`+++quarkus.authzen-enforcer.policies."policy-name".context."member-name"+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.policies."policy-name".context."member-name"+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Members of the request context, by name.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__CONTEXT__MEMBER_NAME_+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__CONTEXT__MEMBER_NAME_+++`
+endif::add-copy-button-to-env-var[]
+--
+|Map<String,String>
+|
+
 a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-enabled[`+++quarkus.authzen-enforcer.permissions.enabled+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.authzen-enforcer.permissions.enabled+++[]

@@ -80,6 +80,58 @@ public interface AuthZenEnforcerConfig {
     OidcClientConfig oidcClient();
 
     /**
+     * Explicit values of the policies {@code authzen:<policy-name>}, which a resource class or method is bound to with
+     * {@code @AuthorizationPolicy(name = "authzen:<policy-name>")}. Each value replaces only its own part of what the
+     * policy infers from the route. A value that is exactly a path parameter in braces, such as {@code {id}}, is the
+     * value of that parameter in the request.
+     *
+     * @return the explicit values by policy name
+     */
+    @ConfigDocMapKey("policy-name")
+    Map<String, PolicyConfig> policies();
+
+    interface PolicyConfig {
+
+        /**
+         * Action, such as {@code cancel}, instead of the one of the HTTP method.
+         *
+         * @return the action
+         */
+        Optional<String> action();
+
+        /**
+         * Resource type, instead of the static segment of the route.
+         *
+         * @return the resource type
+         */
+        Optional<String> resourceType();
+
+        /**
+         * Resource id, such as {@code {id}}, instead of the path parameter of the route.
+         *
+         * @return the resource id
+         */
+        Optional<String> resourceId();
+
+        /**
+         * Resource properties, by name. Each replaces only the inferred property of the same name, such as
+         * {@code parent}.
+         *
+         * @return the resource properties
+         */
+        @ConfigDocMapKey("property-name")
+        Map<String, String> resourceProperties();
+
+        /**
+         * Members of the request context, by name.
+         *
+         * @return the context members
+         */
+        @ConfigDocMapKey("member-name")
+        Map<String, String> context();
+    }
+
+    /**
      * Permission checks of Quarkus Security, such as those of {@code @PermissionsAllowed}, answered by the PDP.
      *
      * @return the permissions configuration
