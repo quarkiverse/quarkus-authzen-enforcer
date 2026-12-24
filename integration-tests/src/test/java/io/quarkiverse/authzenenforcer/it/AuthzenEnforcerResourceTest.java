@@ -34,6 +34,20 @@ public class AuthzenEnforcerResourceTest {
     }
 
     @Test
+    public void asksWithTheExplicitValuesOfANamedPolicy() {
+        given().auth().preemptive().basic("alice", "alice")
+                .when().post("/orders/7/cancel")
+                .then().statusCode(200).body(is("cancel 7"));
+    }
+
+    @Test
+    public void deniesWhatThePdpDeniesThroughANamedPolicy() {
+        given().auth().preemptive().basic("alice", "alice")
+                .when().post("/orders/denied/cancel")
+                .then().statusCode(403);
+    }
+
+    @Test
     public void rejectsAnAnonymousCaller() {
         given().when().get("/documents/42").then().statusCode(401);
     }

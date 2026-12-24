@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import jakarta.enterprise.context.ContextNotActiveException;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.UriInfo;
@@ -24,6 +25,11 @@ import io.vertx.ext.web.RoutingContext;
 /**
  * The HTTP security policy named {@value #NAME}: asks the PDP whether the caller may run the matched Jakarta REST
  * resource method, with the request inferred from the matched route template and its path parameters.
+ *
+ * <p>
+ * The build adds one more instance for each name {@code authzen:<name>} that the application binds, with the explicit
+ * values of {@code quarkus.authzen-enforcer.policies.<name>.*}; each value replaces only its own part of the inferred
+ * request.
  *
  * <p>
  * Bind it with {@code @AuthorizationPolicy(name = "authzen")} on a resource class or method. It then runs after
@@ -48,8 +54,19 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
     private final Enforcer enforcer;
     private final UriInfo uriInfo;
     private final boolean roles;
+    private final String name;
+    // Null for the policy without explicit values
+    private final ExplicitValues values;
 
+    @Inject
     AuthZenHttpSecurityPolicy(Enforcer enforcer, UriInfo uriInfo, AuthZenEnforcerConfig config) {
+        this(NAME, null, enforcer, uriInfo, config);
+    }
+
+    AuthZenHttpSecurityPolicy(String name, ExplicitValues values, Enforcer enforcer, UriInfo uriInfo,
+            AuthZenEnforcerConfig config) {
+        this.name = name;
+        this.values = values;
         this.enforcer = enforcer;
         this.uriInfo = uriInfo;
         this.roles = config.subject().roles().property().isPresent();
@@ -57,7 +74,7 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
 
     @Override
     public String name() {
-        return NAME;
+        return name;
     }
 
     @Override
@@ -80,6 +97,17 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
             LOG.warn("The authzen policy ran without a matched resource method. Denied");
             return CheckResult.deny();
         }
+        PermissionSpec spec;
+        try {
+            spec = values == null ? PermissionSpec.none() : values.resolve(variables);
+        } catch (IllegalStateException e) {
+            LOG.warn("The " + name + " policy cannot be applied to " + pattern + ": " + e.getMessage() + ". Denied");
+            return CheckResult.deny();
+        } catch (IllegalArgumentException e) {
+            // The caller's input: logged at debug level, as the inference logs it
+            LOG.debug("Denied without asking the PDP: " + e.getMessage() + " in route " + pattern);
+            return CheckResult.deny();
+        }
         String method = event.request().method().name();
         Context context = Vertx.currentContext();
         return identity.onItem().transformToUni(caller -> {
@@ -92,7 +120,7 @@ public final class AuthZenHttpSecurityPolicy implements HttpSecurityPolicy {
             CallerClaims.of(caller)
                     .map(claims -> roles ? CallerRoles.attach(claims, caller.getRoles()) : claims)
                     .ifPresent(request::claims);
-            return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request.build(), PermissionSpec.none()));
+            return Uni.createFrom().completionStage(() -> enforcer.enforceAsync(request.build(), spec));
         }).emitOn(command -> onContext(context, command)).onItemOrFailure().transform((result, error) -> {
             if (error != null) {
                 LOG.warnf("The authzen policy failed with %s. Denied", error.getClass().getName());
