@@ -140,6 +140,14 @@ returned by a sub-resource locator, are not checked at startup: their route depe
 that a request goes through. With the `io.quarkiverse.authzenenforcer` category at `DEBUG`, the log
 names each route that was checked and each method that was not.
 
+NOTE: In Quarkus 4.0.2.1, after the policy has read the path parameters of a request to a
+sub-resource method, `UriInfo` and `ResourceInfo` describe the sub-resource locator instead of the
+method: `ResourceInfo.getResourceMethod()` returns the locator, `UriInfo.getMatchedResourceTemplate()`
+repeats the template of the locator, and `UriInfo.getMatchedResources()` has an extra entry. The path
+parameters the method receives and the decision of the PDP are not affected. This is a Quarkus issue,
+https://github.com/quarkusio/quarkus/issues/59596[quarkusio/quarkus#59596], and it applies to any
+code that reads the path parameters before the method runs.
+
 === Subject
 
 The subject comes from the claims of the caller's JWT principal (Quarkus OIDC or SmallRye JWT): its
