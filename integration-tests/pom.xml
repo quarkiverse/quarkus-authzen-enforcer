@@ -28,6 +28,11 @@
             <artifactId>quarkus-authzen-enforcer</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- The PEP's credential for Keycloak as the PDP, in the interop tests -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-oidc-client</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-junit</artifactId>
@@ -38,9 +43,27 @@
             <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Keycloak and Cerbos as real AuthZEN PDPs -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <!-- The interop tests take the PDP images from compose.yaml, which Dependabot updates -->
+            <testResource>
+                <directory>${project.basedir}</directory>
+                <includes>
+                    <include>compose.yaml</include>
+                </includes>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>io.quarkus</groupId>

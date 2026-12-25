@@ -13,3 +13,8 @@ updates:
     directory: "/"
     schedule:
       interval: daily
+  # The PDP images of the interop tests in integration-tests
+  - package-ecosystem: "docker-compose"
+    directory: "/integration-tests"
+    schedule:
+      interval: "weekly"

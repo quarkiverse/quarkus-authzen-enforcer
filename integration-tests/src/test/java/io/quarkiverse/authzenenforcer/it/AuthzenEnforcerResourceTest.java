@@ -9,7 +9,7 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 
 @QuarkusTest
-@QuarkusTestResource(FakePdpResource.class)
+@QuarkusTestResource(value = FakePdpResource.class, restrictToAnnotatedClass = true)
 public class AuthzenEnforcerResourceTest {
 
     @Test

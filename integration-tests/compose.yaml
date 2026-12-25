@@ -1,0 +1,19 @@
+# The AuthZEN PDPs of the interop tests. The tests start these images with Testcontainers and read their versions
+# from this file, the only place that names them, so that Dependabot keeps them current. The file also starts them by
+# hand: AUTHZEN_PEP_CLIENT_SECRET=<any value> docker compose up
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3
+    command: ["start-dev", "--features=authzen", "--import-realm"]
+    environment:
+      AUTHZEN_PEP_CLIENT_SECRET: ${AUTHZEN_PEP_CLIENT_SECRET:?set AUTHZEN_PEP_CLIENT_SECRET}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./src/test/resources/keycloak:/opt/keycloak/data/import:ro
+  cerbos:
+    image: ghcr.io/cerbos/cerbos:0.58.0
+    ports:
+      - "127.0.0.1:3592:3592"
+    volumes:
+      - ./src/test/resources/cerbos:/policies:ro

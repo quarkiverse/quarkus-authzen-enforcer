@@ -410,6 +410,21 @@ its resource and action itself. Two beans of the action mapper or of the propert
 application at startup. With your own `AuthZenClient`, the listeners get the events of the enforcer
 only, unless your client registers them as well.
 
+== Tested PDPs
+
+The integration tests run the extension against Keycloak and Cerbos as AuthZEN PDPs, in JVM and
+native mode, at the versions in
+https://github.com/quarkiverse/quarkus-authzen-enforcer/blob/main/integration-tests/compose.yaml[`integration-tests/compose.yaml`]:
+routes that are permitted and denied, and permission checks with one and with several actions.
+
+Keycloak:: Its AuthZEN feature is experimental and has to be enabled (`--features=authzen`). The
+PDP URL is the realm, such as `http://keycloak:8080/realms/my-realm`, and the PEP authenticates with
+a client of that realm, for example through the Quarkus OIDC client (see
+<<With the Quarkus OIDC client>>). Keycloak knows the roles of its users itself.
+
+Cerbos:: It takes the roles of the principal from the subject property `cerbos.roles`: set
+`quarkus.authzen-enforcer.subject.roles.property=cerbos.roles`.
+
 [[extension-configuration-reference]]
 == Extension Configuration Reference
 
