@@ -58,7 +58,7 @@ class AuthzenEnforcerProcessor {
 
     private static final String FEATURE = "authzen-enforcer";
 
-    // ProtectedRoutesCheck reads it at startup; it documents the format
+    // ProtectedRoutes reads it at startup; it documents the format
     private static final String ROUTES_RESOURCE = "META-INF/quarkus-authzen-enforcer-routes.properties";
 
     private static final DotName AUTHORIZATION_POLICY = DotName.createSimple(AuthorizationPolicy.class);

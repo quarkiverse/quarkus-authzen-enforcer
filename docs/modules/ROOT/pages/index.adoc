@@ -369,6 +369,27 @@ quarkus.authzen-enforcer.observability.resource-type=true
 quarkus.authzen-enforcer.observability.action-name=true
 ----
 
+== Dev UI
+
+In dev mode, the card of the extension in the Dev UI has three pages. None of them contacts the
+PDP.
+
+Routes:: Each resource method bound to an `authzen` policy, with its method and route, and what its
+requests are inferred to with the configuration of the running application: the action and the
+resource that the PDP is asked about, with the path variables as placeholders such as
+`document:{id}`; or that they are let through without asking the PDP, because the action mapper
+exempts the method; or that they are denied without asking, with the reason. A `@GET` method
+without a `@HEAD` method of its own has a second row for `HEAD`.
+PDP:: The configured URL, whether metadata discovery is enabled, the state of the circuit breakers
+and the last metadata refresh with the endpoints that it found. It shows no credential.
+Recent decisions:: The last 50 requests that the enforcer handled, newest first, and each new one as
+it is handled: the time, the method and the route template, the outcome, the duration, and the
+reason of a refused request or the failure. An entry names no subject, resource id or PDP
+response. With an `Enforcer` bean of the application, the page shows nothing.
+
+The classes behind these pages are in the `quarkus-authzen-enforcer-dev` artifact, which Quarkus
+adds in dev mode only.
+
 == Replacing the defaults
 
 The extension produces the `AuthZenClient`, `Enforcer`, `SubjectResolver` and `ResourceInferrer` of
