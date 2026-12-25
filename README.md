@@ -1,6 +1,6 @@
-<img src="docs/modules/ROOT/assets/images/quarkus-authzen-enforcer.svg" alt="" width="112" align="right">
+<p align="center"><img src="docs/modules/ROOT/assets/images/quarkus-authzen-enforcer.svg" alt="" width="128"></p>
 
-# Quarkus AuthZEN Enforcer
+<h1 align="center">Quarkus AuthZEN Enforcer</h1>
 
 A Quarkus extension that makes your application a **Policy Enforcement Point (PEP)** for the
 [OpenID AuthZEN Authorization API](https://openid.net/specs/authorization-api-1_0-final.html).
