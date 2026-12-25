@@ -139,7 +139,9 @@ The application still starts, and the requests are still denied; <<Explicit valu
 route name its request. The methods of a sub-resource,
 returned by a sub-resource locator, are not checked at startup: their route depends on the locators
 that a request goes through. With the `io.quarkiverse.authzenenforcer` category at `DEBUG`, the log
-names each route that was checked and each method that was not.
+names each route that was checked, with the action and the resource that its requests are asked
+about, and each method that was not. A route whose requests an `ActionMapper` bean lets through
+without asking the PDP gets a warning as well, see <<Replacing the defaults>>.
 
 NOTE: In Quarkus 4.0.2.1, after the policy has read the path parameters of a request to a
 sub-resource method, `UriInfo` and `ResourceInfo` describe the sub-resource locator instead of the
@@ -388,7 +390,8 @@ enforce (`ActionMapper.Builder.notEnforced`) lets its requests through without a
 every route bound to an `authzen` policy, unless the policy sets an explicit `action`. Exempting
 `HEAD` opens every `@GET` resource method: Quarkus REST serves `HEAD` with it, so the method runs and
 its status and headers reach the caller. To leave an endpoint unchecked, do not bind the policy
-to it instead.
+to it instead. At startup, each bound route and method that is let through this way is logged as a
+warning, including `HEAD` for a `@GET` method without a `@HEAD` method of its own.
 
 |`ResourcePropertyLoader`
 |Resource properties that the request does not hold, loaded before a route policy asks the PDP. It
