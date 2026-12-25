@@ -1,0 +1,51 @@
+= Authenticating to the PDP
+
+include::./includes/attributes.adoc[]
+
+The PEP calls the PDP with its own identity, never with the caller's token. Provide a
+`CredentialProvider` bean of authzen-enforcer, and the extension sends its credential with every
+request to the PDP:
+
+[source,java]
+----
+@Singleton
+public class PdpCredentials implements CredentialProvider {
+
+    @Override
+    public AccessCredential getCredential() {
+        return AccessCredential.bearer(currentToken());
+    }
+}
+----
+
+Without such a bean, requests to the PDP carry no credential. See
+https://github.com/authzenenforcer/authzen-enforcer/blob/main/docs/credentials.md[Credentials] for
+Bearer and DPoP credentials.
+
+[[oidc-client]]
+== With the Quarkus OIDC client
+
+With the `quarkus-oidc-client` extension, the PEP can take its bearer token from an OIDC client,
+typically one with the client credentials grant:
+
+[source,properties]
+----
+quarkus.oidc-client.pdp.auth-server-url=https://idp.example.com/realms/example
+quarkus.oidc-client.pdp.client-id=document-service
+quarkus.oidc-client.pdp.credentials.secret=${PDP_CLIENT_SECRET}
+
+quarkus.authzen-enforcer.oidc-client.enabled=true
+quarkus.authzen-enforcer.oidc-client.name=pdp
+----
+
+Without `name`, the default OIDC client is used. The token goes to the PDP with every request, so
+enable this only for a client whose tokens are meant for the PDP. The extension caches the token
+until shortly before it expires, by the client's `refresh-token-time-skew` when it is set and
+otherwise by 60 seconds, but by at most half the token's lifetime, and requests a new one when the
+PDP rejects it. A token request that takes
+longer than `quarkus.authzen-enforcer.pdp.request-timeout` is cancelled, and the PDP request
+denies.
+
+The OIDC client supplies bearer tokens only; for DPoP, provide a `CredentialProvider` bean. A
+`CredentialProvider` bean together with `oidc-client.enabled`, a `name` that names no OIDC client,
+and `oidc-client.enabled` without the OIDC client extension stop the application at startup.

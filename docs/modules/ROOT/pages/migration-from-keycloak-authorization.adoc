@@ -1,0 +1,181 @@
+= Migrating from quarkus-keycloak-authorization
+
+include::./includes/attributes.adoc[]
+
+This page is for applications that use `quarkus-keycloak-authorization` and protect their endpoints
+with Quarkus Security annotations such as `@PermissionsAllowed("handbook:read")`. With Keycloak as an
+AuthZEN PDP, those annotations keep working unchanged: the extension answers them by asking Keycloak
+through the AuthZEN Access Evaluation API.
+
+The behavior described here was measured with Keycloak 26.8.2 and 26.8.3. The AuthZEN feature of
+Keycloak is experimental, and its behavior may change in later versions.
+
+Applications that rely only on `quarkus.keycloak.policy-enforcer.paths.*`, without annotations, have
+no automatic migration; see <<not-carried-over>>.
+
+== Steps
+
+. *Enable AuthZEN in Keycloak.* Start Keycloak with `--features=authzen`.
+. *Keep the application's client.* Keycloak evaluates the request against the Authorization Services
+of the client that the PEP's token was issued to. When the PEP authenticates with the client
+credentials of the confidential client that the application already used for policy enforcement,
+its resources, scopes and policies apply as they are. The client needs a service account and
+Authorization Enabled.
+. *Replace the dependency.* Remove `quarkus-keycloak-authorization` and add this extension, and
+`quarkus-oidc-client` for the credential of the PEP.
+. *Configure the PDP, the credential of the PEP and the permission checks.*
++
+[source,properties]
+----
+# The PDP: the realm, whose AuthZEN endpoints are discovered from its metadata
+quarkus.authzen-enforcer.pdp.url=https://keycloak.example.com/realms/my-realm
+
+# The PEP's own token: client credentials of the application's client
+quarkus.oidc-client.auth-server-url=https://keycloak.example.com/realms/my-realm
+quarkus.oidc-client.client-id=my-app
+quarkus.oidc-client.credentials.secret=${MY_APP_CLIENT_SECRET}
+quarkus.authzen-enforcer.oidc-client.enabled=true
+
+# The PDP answers @PermissionsAllowed
+quarkus.authzen-enforcer.permissions.enabled=true
+quarkus.authzen-enforcer.permissions.resource-type=document
+----
+. *Deny what has no annotation.* In `ENFORCING` mode, `quarkus-keycloak-authorization` denies every
+path, also one without an annotation and without configuration. The extension acts only where an
+annotation or a policy binding asks it to. To keep denying by default, set:
++
+[source,properties]
+----
+quarkus.security.jaxrs.deny-unannotated-endpoints=true
+----
++
+An endpoint without a security annotation is then denied without asking the PDP. The methods of a
+class bound to `@AuthorizationPolicy(name = "authzen")`, those without an annotation of their own
+among them, and the methods with `@PermissionsAllowed` still ask it.
+. *Remove `quarkus.keycloak.policy-enforcer.*`.* The extension does not read these properties.
+
+== How a permission becomes an AuthZEN request
+
+[cols="1,1,1"]
+|===
+|`@PermissionsAllowed` |AuthZEN request |Keycloak
+
+|The permission name (`handbook` in `handbook:read`)
+|`resource.id`
+|The resource name
+
+|Each action (`read`)
+|`action.name`
+|The scope name
+
+|`quarkus.authzen-enforcer.permissions.resource-type`
+|`resource.type`
+|The resource type, compared exactly
+
+|The authenticated caller, by the `sub` claim
+|`subject`, `{"type": "user", "id": <sub>}`
+|The user
+|===
+
+* Keycloak compares `resource.type` exactly: the resources must have the configured type.
+* Quarkus Security merges the actions of permissions with the same name, so
+`@PermissionsAllowed({"handbook:read", "handbook:update"})` is one permission with two actions. The
+extension grants it only if the PDP permits every action, as `quarkus-keycloak-authorization` does:
+with either extension it means read *and* update.
+* An unknown resource, scope or user is a deny from Keycloak, not an error.
+* When the PDP cannot be reached or answers with an error, the request is denied; see
+xref:index.adoc#decisions-and-failures[Decisions and failures].
+
+== Differences in behavior
+
+Compared with `quarkus-keycloak-authorization`, three cases decide differently:
+
+. *A permission without actions*, such as `@PermissionsAllowed("handbook")`: Keycloak grants it
+when any scope of the resource is granted. An AuthZEN request needs an action, so the extension
+denies it. Name the action.
+. *A permission about another resource than the one of the path*, such as
+`/portal/handbook/release-notes` asking for `release-notes:read`: `quarkus-keycloak-authorization`
+denies it for everyone, because its token holds only the resource configured for the path. The
+extension asks the PDP about `release-notes`, so a user who may read it gets the response.
+. *An endpoint without annotation and without configuration*: `ENFORCING` mode denies it, the
+extension leaves it alone. Step 5 closes this gap.
+
+[[not-carried-over]]
+== What is not carried over
+
+These settings of `quarkus-keycloak-authorization` have no counterpart:
+
+* `quarkus.keycloak.policy-enforcer.paths.*`, the configuration by path, including paths without a
+`name`, which Keycloak resolves by URI through its Protection API: AuthZEN has no lookup of a
+resource by URI. Use annotations instead.
+* `methods.*.scopes` and `http-method-as-scope`: name the action in the annotation, or bind the
+method to `@AuthorizationPolicy(name = "authzen")`, which takes the action from the HTTP method and
+the resource from the route; see xref:inference.adoc[Inference].
+* `enforcement-mode=PERMISSIVE` and `DISABLED`: the extension is fail-closed.
+`quarkus.authzen-enforcer.fail-open` lets requests through only while the PDP is unavailable.
+* `claim-information-point`.
+
+== Policies that read the caller's token
+
+`quarkus-keycloak-authorization` sends the caller's token to Keycloak, so Keycloak builds the
+identity it evaluates from the claims of that token. Through AuthZEN, Keycloak looks the user up by
+`subject.id` and builds the identity from the stored user; the PEP's token only selects the client
+whose policies apply. Policies that read the identity can therefore decide differently.
+
+A realm with one resource per policy was evaluated both ways: as `quarkus-keycloak-authorization`
+asks, with the caller's token, and through AuthZEN. `alice` has the user attribute
+`department=sales` and is in the group `/staff`; her token, issued to the client `web`, carries
+`department`, a claim `tier=gold` set by a hardcoded mapper, `groups` and the optional scope
+`reports`. `bob` has none of them.
+
+[cols="3,2,2"]
+|===
+|Policy |With the token: alice / bob |AuthZEN: alice / bob
+
+|Regex on the claim `department`, mapped from the user attribute of the same name
+|grant / deny |grant / deny
+
+|Regex on the claim `tier`, set by a hardcoded mapper
+|grant / grant |deny / deny
+
+|Group `/staff`, with and without a groups claim
+|grant / deny |grant / deny
+
+|Client scope `reports`, required
+|grant / grant |error / error
+
+|Client `web`, the client the user signed in with
+|grant / grant |deny / deny
+|===
+
+* *Regex policies* see stored user attributes, not token claims. A claim that a mapper copies from a
+user attribute of the same name behaves the same; hardcoded claims, renamed claims and claims that
+mappers compute are missing.
+* *Group policies* behaved the same.
+* *Client scope policies* fail: Keycloak answers with an error, which the extension turns into a
+deny, so access is lost, not gained. This is reported as
+https://github.com/keycloak/keycloak/issues/56326[keycloak/keycloak#56326].
+* *Client policies* do not see the client the user signed in with.
+
+Keycloak merges the `subject.properties` of the request over the attributes of the stored user.
+Sent that way, the missing values close the gap: with `tier=gold`, the regex on `tier` granted, and
+with `scope=openid reports`, the client scope policy granted for alice. The extension copies claims of
+the caller into subject properties:
+
+[source,properties]
+----
+quarkus.authzen-enforcer.subject.properties.tier=tier
+quarkus.authzen-enforcer.subject.properties.scope=scope
+----
+
+The PDP trusts every value that the PEP sends, so copy only the claims that the policies need.
+
+== Permission classes with parameters
+
+Only the name and the actions of a permission reach the PDP. A permission class with `params`, such
+as `@PermissionsAllowed(value = "handbook:read", permission = DocumentPermission.class, params = "id")`,
+receives the method parameter, but unless the class makes the parameter its name, the PDP is asked
+about `handbook` and `read`, and the `id` is not part of the request. To decide per object, let
+the class take its name from the parameter, which then becomes `resource.id` with the checks of a
+path parameter, or bind the method to `@AuthorizationPolicy(name = "authzen")`, which takes
+`resource.id` from the route.

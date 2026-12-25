@@ -1,0 +1,40 @@
+= Permission checks
+
+include::./includes/attributes.adoc[]
+
+With `quarkus.authzen-enforcer.permissions.enabled=true`, the PDP also answers the permission
+checks of Quarkus Security, such as those of `@PermissionsAllowed`, for code that names a
+permission rather than a route:
+
+[source,properties]
+----
+quarkus.authzen-enforcer.permissions.enabled=true
+quarkus.authzen-enforcer.permissions.resource-type=document
+----
+
+[source,java]
+----
+@GET
+@Path("/handbook")
+@PermissionsAllowed("handbook:read")
+public String handbook() {
+    return "...";
+}
+----
+
+The name of the permission is the id of the resource, of the configured type, and its actions are
+the actions: `handbook:read` asks the PDP whether the caller may `read` the resource
+`{"type": "document", "id": "handbook"}`. Quarkus Security merges the actions of permissions with
+the same name, so `@PermissionsAllowed({"handbook:read", "handbook:update"})` is one permission with
+both actions. Every action must be permitted, as in `quarkus-keycloak-authorization`. Several
+actions are one Access Evaluations request with `deny_on_first_deny`.
+
+The subject, the roles, the anonymous subject, fail-open and the error status work as for the
+policy. A permission without actions, such as `@PermissionsAllowed("handbook")`, is denied without
+asking the PDP, since an AuthZEN request needs an action. A permission class of the application may
+take its name from the request; a name that is blank, contains control characters or is longer than
+`quarkus.authzen-enforcer.resource.max-id-length` is denied without asking the PDP, as a path
+parameter of a route would be. A permission that a `@PermissionChecker` method of the application
+decides is left to that method. The permission checks need the Quarkus
+Security extension, `quarkus-security`; without it, or without `resource-type`, enabling them stops
+the application at startup.

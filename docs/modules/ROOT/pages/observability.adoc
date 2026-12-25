@@ -1,0 +1,63 @@
+= Metrics, tracing, health and Dev UI
+
+include::./includes/attributes.adoc[]
+
+== Metrics, tracing and health
+
+Each is off by default and needs its Quarkus extension; turning one on without that extension fails the
+build.
+
+[source,properties]
+----
+quarkus.authzen-enforcer.metrics.enabled=true
+quarkus.authzen-enforcer.tracing.enabled=true
+quarkus.authzen-enforcer.health.enabled=true
+----
+
+Metrics:: Needs `quarkus-micrometer`. The meters of authzen-enforcer, in the registries of Quarkus
+Micrometer: `authzen.client.calls`, `authzen.client.attempts`, the circuit breaker, the metadata
+refreshes, `authzen.enforcements` with the outcome of each request, and the events that listeners did
+not get. A request denied for lack of a decision and one let through by `fail-open` show here as
+outcomes.
+
+Tracing:: Needs `quarkus-opentelemetry`. A span for each call to the PDP and for each HTTP exchange
+of it, in the trace of the request, and the trace context sent to the PDP in `traceparent`. Your own
+`PepTracer` bean takes the place of these spans; together with `tracing.enabled` it stops the
+application.
+
+Health:: Needs `quarkus-smallrye-health`. The readiness check `authzen`. It reads the state of the
+client and never calls the PDP: it is down while the circuit breaker of the Authorization API is open
+or after a failed metadata refresh, and up otherwise, also before the first request. A readiness
+check that is down takes the application out of the traffic of its load balancer or orchestrator, so
+enable it only if that is what an unavailable PDP should do.
+
+The resource type and the action name of each evaluation are left out of the meters and the spans by
+default: every value adds time series. Add them when the values are few and fixed:
+
+[source,properties]
+----
+quarkus.authzen-enforcer.observability.resource-type=true
+quarkus.authzen-enforcer.observability.action-name=true
+----
+
+
+== Dev UI
+
+In dev mode, the card of the extension in the Dev UI has three pages. None of them contacts the
+PDP.
+
+Routes:: Each resource method bound to an `authzen` policy, with its method and route, and what its
+requests are inferred to with the configuration of the running application: the action and the
+resource that the PDP is asked about, with the path variables as placeholders such as
+`document:{id}`; or that they are let through without asking the PDP, because the action mapper
+exempts the method; or that they are denied without asking, with the reason. A `@GET` method
+without a `@HEAD` method of its own has a second row for `HEAD`.
+PDP:: The configured URL, whether metadata discovery is enabled, the state of the circuit breakers
+and the last metadata refresh with the endpoints that it found. It shows no credential.
+Recent decisions:: The last 50 requests that the enforcer handled, newest first, and each new one as
+it is handled: the time, the method and the route template, the outcome, the duration, and the
+reason of a refused request or the failure. An entry names no subject, resource id or PDP
+response. With an `Enforcer` bean of the application, the page shows nothing.
+
+The classes behind these pages are in the `quarkus-authzen-enforcer-dev` artifact, which Quarkus
+adds in dev mode only.
