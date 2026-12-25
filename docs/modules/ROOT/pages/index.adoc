@@ -329,6 +329,44 @@ The OIDC client supplies bearer tokens only; for DPoP, provide a `CredentialProv
 `CredentialProvider` bean together with `oidc-client.enabled`, a `name` that names no OIDC client,
 and `oidc-client.enabled` without the OIDC client extension stop the application at startup.
 
+== Metrics, tracing and health
+
+Each is off by default and needs its Quarkus extension; turning one on without that extension fails the
+build.
+
+[source,properties]
+----
+quarkus.authzen-enforcer.metrics.enabled=true
+quarkus.authzen-enforcer.tracing.enabled=true
+quarkus.authzen-enforcer.health.enabled=true
+----
+
+Metrics:: Needs `quarkus-micrometer`. The meters of authzen-enforcer, in the registries of Quarkus
+Micrometer: `authzen.client.calls`, `authzen.client.attempts`, the circuit breaker, the metadata
+refreshes, `authzen.enforcements` with the outcome of each request, and the events that listeners did
+not get. A request denied for lack of a decision and one let through by `fail-open` show here as
+outcomes.
+
+Tracing:: Needs `quarkus-opentelemetry`. A span for each call to the PDP and for each HTTP exchange
+of it, in the trace of the request, and the trace context sent to the PDP in `traceparent`. Your own
+`PepTracer` bean takes the place of these spans; together with `tracing.enabled` it stops the
+application.
+
+Health:: Needs `quarkus-smallrye-health`. The readiness check `authzen`. It reads the state of the
+client and never calls the PDP: it is down while the circuit breaker of the Authorization API is open
+or after a failed metadata refresh, and up otherwise, also before the first request. A readiness
+check that is down takes the application out of the traffic of its load balancer or orchestrator, so
+enable it only if that is what an unavailable PDP should do.
+
+The resource type and the action name of each evaluation are left out of the meters and the spans by
+default: every value adds time series. Add them when the values are few and fixed:
+
+[source,properties]
+----
+quarkus.authzen-enforcer.observability.resource-type=true
+quarkus.authzen-enforcer.observability.action-name=true
+----
+
 == Replacing the defaults
 
 The extension produces the `AuthZenClient`, `Enforcer`, `SubjectResolver` and `ResourceInferrer` of
@@ -356,6 +394,10 @@ to it instead.
 |Resource properties that the request does not hold, loaded before a route policy asks the PDP. It
 waits at most `quarkus.authzen-enforcer.resource.property-timeout`; a resource that is not found, a
 failure and a timeout deny the request, even with `fail-open`. One bean at most.
+
+|`PepTracer`
+|The spans of the client's calls to the PDP. One bean at most, and not together with
+`tracing.enabled`.
 
 |`PepListener`
 |The events of the client and of the enforcer. Every bean is registered, in the order of its

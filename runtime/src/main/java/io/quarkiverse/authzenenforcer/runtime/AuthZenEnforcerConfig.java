@@ -138,6 +138,13 @@ public interface AuthZenEnforcerConfig {
      */
     PermissionsConfig permissions();
 
+    /**
+     * What the meters and the spans of {@code metrics.enabled} and {@code tracing.enabled} say about each evaluation.
+     *
+     * @return the observability configuration
+     */
+    ObservabilityConfig observability();
+
     interface PermissionsConfig {
 
         /**
@@ -416,5 +423,27 @@ public interface AuthZenEnforcerConfig {
          * Keycloak as the PDP denies such service accounts.
          */
         KEYCLOAK
+    }
+
+    /** Details of the meters and the spans. */
+    interface ObservabilityConfig {
+
+        /**
+         * Whether the meters carry the resource type of a single evaluation as a tag, and the spans as an attribute.
+         * Every resource type adds time series: enable it only if the types are few and fixed.
+         *
+         * @return whether the resource type is recorded
+         */
+        @WithDefault("false")
+        boolean resourceType();
+
+        /**
+         * Whether the meters carry the action name of a single evaluation as a tag, and the spans as an attribute.
+         * Every action name adds time series: enable it only if the names are few and fixed.
+         *
+         * @return whether the action name is recorded
+         */
+        @WithDefault("false")
+        boolean actionName();
     }
 }
