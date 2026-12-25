@@ -1,3 +1,5 @@
+<img src="docs/modules/ROOT/assets/images/quarkus-authzen-enforcer.svg" alt="" width="112" align="right">
+
 # Quarkus AuthZEN Enforcer
 
 A Quarkus extension that makes your application a **Policy Enforcement Point (PEP)** for the
@@ -9,8 +11,9 @@ It is built on [authzen-enforcer](https://github.com/authzenenforcer/authzen-enf
 AuthZEN client with no runtime dependencies, and plugs into Quarkus Security as an HTTP security
 policy. Optionally, the PDP also answers the permission checks of `@PermissionsAllowed`.
 
-> **Status:** early development, not yet released. Configuration and behavior may change before
-> the first release.
+> **Status:** experimental, not yet released. Configuration and behavior may change before and
+> after the first release, with the feedback of its users; a breaking change of the configuration
+> will come with a deprecation first once the extension is in preview.
 >
 > This is an independent project. It is not affiliated with or endorsed by the OpenID Foundation.
 
@@ -56,7 +59,7 @@ container runtime that Testcontainers supports, such as Docker or Podman; see
 extension and run its own tests only:
 
 ```bash
-mvn clean install -pl runtime,deployment
+mvn clean install -pl runtime,runtime-dev,deployment
 ```
 
 ## License

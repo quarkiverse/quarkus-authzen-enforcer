@@ -4,9 +4,12 @@ metadata:
   keywords:
     - authzen
     - authorization
+    - access-control
     - security
     - pep
+    - pdp
   guide: https://docs.quarkiverse.io/quarkus-authzen-enforcer/dev/
+  icon-url: "https://raw.githubusercontent.com/quarkiverse/quarkus-authzen-enforcer/main/docs/modules/ROOT/assets/images/quarkus-authzen-enforcer.svg"
   categories:
     - "security"
   status: "experimental"
