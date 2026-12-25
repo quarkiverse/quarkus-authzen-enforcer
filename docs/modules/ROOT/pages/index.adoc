@@ -11,8 +11,8 @@ It is built on https://github.com/authzenenforcer/authzen-enforcer[authzen-enfor
 AuthZEN client with no runtime dependencies, and plugs into Quarkus Security as the HTTP security
 policy named `authzen`.
 
-NOTE: The extension is in early development and not yet released. Configuration and behavior may
-change before the first release.
+NOTE: The extension is experimental and not yet released. Configuration and behavior may change
+before and after the first release, with the feedback of its users.
 
 == Installation
 
@@ -53,7 +53,7 @@ the PDP publishes no metadata (`404`), the default paths of the Authorization AP
 
 `pdp.connect-timeout` and `pdp.request-timeout` bound each request to the PDP, and
 `pdp.max-retries` sets how often a request that failed transiently is repeated; see the
-<<extension-configuration-reference>> for the defaults. An invalid value stops the application at
+xref:config-reference.adoc[configuration reference] for the defaults. An invalid value stops the application at
 startup.
 
 Bind the policy to a resource class or method with `@AuthorizationPolicy`:
@@ -89,146 +89,7 @@ The policy runs after Quarkus REST has matched the resource method, so the resou
 matched route template and its path parameters, never from the raw request URI. Bound at the Vert.x
 level instead, for example by path configuration without `applies-to=JAXRS`, it denies every request.
 
-== Inference
-
-=== Action
-
-The action comes from the HTTP method:
-
-[cols="1,1,1"]
-|===
-|Method |Single resource (`/documents/{id}`) |Collection (`/documents`)
-
-|`GET`, `HEAD` |`read` |`list`
-|`POST` |`create` |`create`
-|`PUT`, `PATCH` |`update` |`update`
-|`DELETE` |`delete` |`delete`
-|===
-
-Any other method, `OPTIONS` among them, has no action, and its requests are denied without asking
-the PDP. A CORS preflight is answered by Quarkus before the policy runs, and so is an `OPTIONS`
-request to a route without an `@OPTIONS` resource method; neither reaches the PDP. An `@OPTIONS`
-resource method is denied unless an `ActionMapper` bean of your application maps `OPTIONS` to an
-action (see <<Replacing the defaults>>).
-
-=== Resource
-
-The resource type is the static segment before the id variable of the route template, and the id is
-the value of that variable. A collection route, one without an id variable, becomes
-`{"type": "collection", "id": "documents"}`. In nested routes, such as
-`GET /tenants/{t}/documents`, the parent resource travels in `resource.properties.parent`.
-
-Routes from which nothing can be inferred safely are denied without asking the PDP, for example a
-variable that does not follow a static segment (`/{tenant}/documents`), more than one candidate id,
-a variable name that appears twice (`/docs/{id}/comments/{id}`), or a write to
-`/documents/{id}/cancel`. A resource id that is empty, contains control characters or
-is longer than `quarkus.authzen-enforcer.resource.max-id-length` is denied as well.
-
-The `quarkus.authzen-enforcer.resource.*` properties turn plural segments into singular types, name
-the type of a segment, and change the collection type.
-
-At startup, the extension checks each resource method bound to the policy with the configuration of
-the running application, and logs a warning for each route whose requests will be denied this way:
-
-[source]
-----
-WARN  Requests to org.acme.ReportResource#list (GET /{tenant}/reports) will be denied without asking the PDP: Cannot infer the resource of route /{tenant}/reports: path variable tenant does not follow a static segment
-----
-
-The application still starts, and the requests are still denied; <<Explicit values>> let such a
-route name its request. The methods of a sub-resource,
-returned by a sub-resource locator, are not checked at startup: their route depends on the locators
-that a request goes through. With the `io.quarkiverse.authzenenforcer` category at `DEBUG`, the log
-names each route that was checked, with the action and the resource that its requests are asked
-about, and each method that was not. A route whose requests an `ActionMapper` bean lets through
-without asking the PDP gets a warning as well, see <<Replacing the defaults>>.
-
-NOTE: In Quarkus 4.0.2.1, after the policy has read the path parameters of a request to a
-sub-resource method, `UriInfo` and `ResourceInfo` describe the sub-resource locator instead of the
-method: `ResourceInfo.getResourceMethod()` returns the locator, `UriInfo.getMatchedResourceTemplate()`
-repeats the template of the locator, and `UriInfo.getMatchedResources()` has an extra entry. The path
-parameters the method receives and the decision of the PDP are not affected. This is a Quarkus issue,
-https://github.com/quarkusio/quarkus/issues/59596[quarkusio/quarkus#59596], and it applies to any
-code that reads the path parameters before the method runs.
-
-=== Subject
-
-The subject comes from the claims of the caller's JWT principal (Quarkus OIDC or SmallRye JWT): its
-id from `sub`, its type `user`. For other principals only the principal name is used, as `sub`. The
-caller's token itself is never sent to the PDP.
-
-The `quarkus.authzen-enforcer.subject.*` properties choose the id claim and the type, copy claims
-into subject properties, and write the roles of the caller's `SecurityIdentity` into a subject
-property. The `keycloak` profile adds the roles, client roles and groups of a Keycloak access token.
-
-Anonymous callers are denied without asking the PDP, unless
-`quarkus.authzen-enforcer.anonymous.enabled` gives them a subject.
-
-=== Explicit values
-
-Not every request is what its route suggests: `POST /orders/{id}/cancel` cancels rather than
-creates, and `/{tenant}/invoices` has no static segment before its first variable. Bind such a
-resource class or method to a policy of its own, `authzen:<name>`, and give the values in
-configuration:
-
-[source,java]
-----
-@POST
-@Path("/{id}/cancel")
-@AuthorizationPolicy(name = "authzen:cancel")
-public void cancel(@PathParam("id") String id) {
-    ...
-}
-----
-
-[source,properties]
-----
-quarkus.authzen-enforcer.policies.cancel.action=cancel
-quarkus.authzen-enforcer.policies.cancel.resource-type=order
-quarkus.authzen-enforcer.policies.cancel.resource-id={id}
-quarkus.authzen-enforcer.policies.cancel.resource-properties.channel=web
-----
-
-For `POST /orders/7/cancel`, the PDP receives:
-
-[source,json]
-----
-{
-  "subject": { "type": "user", "id": "alice" },
-  "action": { "name": "cancel" },
-  "resource": { "type": "order", "id": "7", "properties": { "channel": "web" } }
-}
-----
-
-Each value replaces only its own part of what is inferred from the route: `action`,
-`resource-type`, `resource-id`, each of `resource-properties.<name>`, and `context.<name>`, a member
-of the request context. A value that is exactly a path parameter in braces, such as `{id}`, is the
-value of that parameter in the request; any other value is taken literally. Take the id from a path
-parameter or a literal, never from a query parameter or a header. Every path parameter gets the
-checks of an inferred id, whether a value uses it or not: a request with one that is empty, longer
-than `quarkus.authzen-enforcer.resource.max-id-length` or holds a control character is denied
-without asking the PDP.
-
-Whether the resource is a collection, and so the default action, still comes from the route. On a
-route that cannot be inferred, such as `GET /{tenant}/invoices`, a type and an id together name a
-single resource, so a collection there needs its action too:
-
-[source,properties]
-----
-quarkus.authzen-enforcer.policies.invoices.action=list
-quarkus.authzen-enforcer.policies.invoices.resource-type=collection
-quarkus.authzen-enforcer.policies.invoices.resource-id=invoices
-quarkus.authzen-enforcer.policies.invoices.resource-properties.tenant={tenant}
-----
-
-A method's own binding replaces the binding of its class, as everywhere in Quarkus Security. The
-name after `authzen:` consists of letters, digits, `-` and `_`. A name that does not match between
-code and configuration stops the application at startup: a policy `authzen:<name>` without values
-in `quarkus.authzen-enforcer.policies.<name>`, values that no resource class or method is bound to,
-and values that use a path parameter that a route bound to their policy does not have. A value that
-is blank or starts or ends with whitespace stops it too. The startup check of the routes takes the
-explicit values into account.
-
+[[decisions-and-failures]]
 == Decisions and failures
 
 A permit lets the request through. A deny is answered by Quarkus Security: `403`, or an
@@ -243,213 +104,19 @@ A deny, a refused inference, an anonymous caller and a rejected PEP credential s
 is logged at startup and, at most once a minute, whenever a request is let through without a
 decision.
 
-== Permission checks
+== Topics
 
-With `quarkus.authzen-enforcer.permissions.enabled=true`, the PDP also answers the permission
-checks of Quarkus Security, such as those of `@PermissionsAllowed`, for code that names a
-permission rather than a route:
-
-[source,properties]
-----
-quarkus.authzen-enforcer.permissions.enabled=true
-quarkus.authzen-enforcer.permissions.resource-type=document
-----
-
-[source,java]
-----
-@GET
-@Path("/handbook")
-@PermissionsAllowed("handbook:read")
-public String handbook() {
-    return "...";
-}
-----
-
-The name of the permission is the id of the resource, of the configured type, and its actions are
-the actions: `handbook:read` asks the PDP whether the caller may `read` the resource
-`{"type": "document", "id": "handbook"}`. Quarkus Security merges the actions of permissions with
-the same name, so `@PermissionsAllowed({"handbook:read", "handbook:update"})` is one permission with
-both actions. Every action must be permitted, as in `quarkus-keycloak-authorization`. Several
-actions are one Access Evaluations request with `deny_on_first_deny`.
-
-The subject, the roles, the anonymous subject, fail-open and the error status work as for the
-policy. A permission without actions, such as `@PermissionsAllowed("handbook")`, is denied without
-asking the PDP, since an AuthZEN request needs an action. A permission class of the application may
-take its name from the request; a name that is blank, contains control characters or is longer than
-`quarkus.authzen-enforcer.resource.max-id-length` is denied without asking the PDP, as a path
-parameter of a route would be. A permission that a `@PermissionChecker` method of the application
-decides is left to that method. The permission checks need the Quarkus
-Security extension, `quarkus-security`; without it, or without `resource-type`, enabling them stops
-the application at startup.
-
-== Authenticating to the PDP
-
-The PEP calls the PDP with its own identity, never with the caller's token. Provide a
-`CredentialProvider` bean of authzen-enforcer, and the extension sends its credential with every
-request to the PDP:
-
-[source,java]
-----
-@Singleton
-public class PdpCredentials implements CredentialProvider {
-
-    @Override
-    public AccessCredential getCredential() {
-        return AccessCredential.bearer(currentToken());
-    }
-}
-----
-
-Without such a bean, requests to the PDP carry no credential. See
-https://github.com/authzenenforcer/authzen-enforcer/blob/main/docs/credentials.md[Credentials] for
-Bearer and DPoP credentials.
-
-=== With the Quarkus OIDC client
-
-With the `quarkus-oidc-client` extension, the PEP can take its bearer token from an OIDC client,
-typically one with the client credentials grant:
-
-[source,properties]
-----
-quarkus.oidc-client.pdp.auth-server-url=https://idp.example.com/realms/example
-quarkus.oidc-client.pdp.client-id=document-service
-quarkus.oidc-client.pdp.credentials.secret=${PDP_CLIENT_SECRET}
-
-quarkus.authzen-enforcer.oidc-client.enabled=true
-quarkus.authzen-enforcer.oidc-client.name=pdp
-----
-
-Without `name`, the default OIDC client is used. The token goes to the PDP with every request, so
-enable this only for a client whose tokens are meant for the PDP. The extension caches the token
-until shortly before it expires, by the client's `refresh-token-time-skew` when it is set and
-otherwise by 60 seconds, but by at most half the token's lifetime, and requests a new one when the
-PDP rejects it. A token request that takes
-longer than `quarkus.authzen-enforcer.pdp.request-timeout` is cancelled, and the PDP request
-denies.
-
-The OIDC client supplies bearer tokens only; for DPoP, provide a `CredentialProvider` bean. A
-`CredentialProvider` bean together with `oidc-client.enabled`, a `name` that names no OIDC client,
-and `oidc-client.enabled` without the OIDC client extension stop the application at startup.
-
-== Metrics, tracing and health
-
-Each is off by default and needs its Quarkus extension; turning one on without that extension fails the
-build.
-
-[source,properties]
-----
-quarkus.authzen-enforcer.metrics.enabled=true
-quarkus.authzen-enforcer.tracing.enabled=true
-quarkus.authzen-enforcer.health.enabled=true
-----
-
-Metrics:: Needs `quarkus-micrometer`. The meters of authzen-enforcer, in the registries of Quarkus
-Micrometer: `authzen.client.calls`, `authzen.client.attempts`, the circuit breaker, the metadata
-refreshes, `authzen.enforcements` with the outcome of each request, and the events that listeners did
-not get. A request denied for lack of a decision and one let through by `fail-open` show here as
-outcomes.
-
-Tracing:: Needs `quarkus-opentelemetry`. A span for each call to the PDP and for each HTTP exchange
-of it, in the trace of the request, and the trace context sent to the PDP in `traceparent`. Your own
-`PepTracer` bean takes the place of these spans; together with `tracing.enabled` it stops the
-application.
-
-Health:: Needs `quarkus-smallrye-health`. The readiness check `authzen`. It reads the state of the
-client and never calls the PDP: it is down while the circuit breaker of the Authorization API is open
-or after a failed metadata refresh, and up otherwise, also before the first request. A readiness
-check that is down takes the application out of the traffic of its load balancer or orchestrator, so
-enable it only if that is what an unavailable PDP should do.
-
-The resource type and the action name of each evaluation are left out of the meters and the spans by
-default: every value adds time series. Add them when the values are few and fixed:
-
-[source,properties]
-----
-quarkus.authzen-enforcer.observability.resource-type=true
-quarkus.authzen-enforcer.observability.action-name=true
-----
-
-== Dev UI
-
-In dev mode, the card of the extension in the Dev UI has three pages. None of them contacts the
-PDP.
-
-Routes:: Each resource method bound to an `authzen` policy, with its method and route, and what its
-requests are inferred to with the configuration of the running application: the action and the
-resource that the PDP is asked about, with the path variables as placeholders such as
-`document:{id}`; or that they are let through without asking the PDP, because the action mapper
-exempts the method; or that they are denied without asking, with the reason. A `@GET` method
-without a `@HEAD` method of its own has a second row for `HEAD`.
-PDP:: The configured URL, whether metadata discovery is enabled, the state of the circuit breakers
-and the last metadata refresh with the endpoints that it found. It shows no credential.
-Recent decisions:: The last 50 requests that the enforcer handled, newest first, and each new one as
-it is handled: the time, the method and the route template, the outcome, the duration, and the
-reason of a refused request or the failure. An entry names no subject, resource id or PDP
-response. With an `Enforcer` bean of the application, the page shows nothing.
-
-The classes behind these pages are in the `quarkus-authzen-enforcer-dev` artifact, which Quarkus
-adds in dev mode only.
-
-== Replacing the defaults
-
-The extension produces the `AuthZenClient`, `Enforcer`, `SubjectResolver` and `ResourceInferrer` of
-authzen-enforcer as reserve beans. Declare your own bean of one of these types to replace the
-extension's.
-
-Replacing the `Enforcer` or the `AuthZenClient` drops what the extension builds from the
-configuration, such as the roles, the anonymous subject, fail-open and the client settings. To change
-one part of the decision, declare a bean of one of these types of authzen-enforcer instead; the
-reserve beans use it together with the configuration:
-
-[cols="1,2"]
-|===
-|Type |Use
-
-|`ActionMapper`
-|The action of a route policy, from the HTTP method. One bean at most. A method that it does not
-enforce (`ActionMapper.Builder.notEnforced`) lets its requests through without asking the PDP, on
-every route bound to an `authzen` policy, unless the policy sets an explicit `action`. Exempting
-`HEAD` opens every `@GET` resource method: Quarkus REST serves `HEAD` with it, so the method runs and
-its status and headers reach the caller. To leave an endpoint unchecked, do not bind the policy
-to it instead. At startup, each bound route and method that is let through this way is logged as a
-warning, including `HEAD` for a `@GET` method without a `@HEAD` method of its own.
-
-|`ResourcePropertyLoader`
-|Resource properties that the request does not hold, loaded before a route policy asks the PDP. It
-waits at most `quarkus.authzen-enforcer.resource.property-timeout`; a resource that is not found, a
-failure and a timeout deny the request, even with `fail-open`. One bean at most.
-
-|`PepTracer`
-|The spans of the client's calls to the PDP. One bean at most, and not together with
-`tracing.enabled`.
-
-|`PepListener`
-|The events of the client and of the enforcer. Every bean is registered, in the order of its
-`@Priority`; each listener gets its events on a thread of its own, so the order in which different
-listeners see an event is not fixed.
-|===
-
-The action mapper and the property loader apply to the route policies only: a permission check names
-its resource and action itself. Two beans of the action mapper or of the property loader stop the
-application at startup. With your own `AuthZenClient`, the listeners get the events of the enforcer
-only, unless your client registers them as well.
-
-== Tested PDPs
-
-The integration tests run the extension against Keycloak and Cerbos as AuthZEN PDPs, in JVM and
-native mode, at the versions in
-https://github.com/quarkiverse/quarkus-authzen-enforcer/blob/main/integration-tests/compose.yaml[`integration-tests/compose.yaml`]:
-routes that are permitted and denied, and permission checks with one and with several actions.
-
-Keycloak:: Its AuthZEN feature is experimental and has to be enabled (`--features=authzen`). The
-PDP URL is the realm, such as `http://keycloak:8080/realms/my-realm`, and the PEP authenticates with
-a client of that realm, for example through the Quarkus OIDC client (see
-<<With the Quarkus OIDC client>>). Keycloak knows the roles of its users itself.
-
-Cerbos:: It takes the roles of the principal from the subject property `cerbos.roles`: set
-`quarkus.authzen-enforcer.subject.roles.property=cerbos.roles`.
-
-[[extension-configuration-reference]]
-== Extension Configuration Reference
-
-include::includes/quarkus-authzen-enforcer.adoc[leveloffset=+1, opts=optional]
+xref:inference.adoc[Inference]:: How the action, the resource and the subject of a request are
+inferred, and how a policy of its own names them explicitly.
+xref:permission-checks.adoc[Permission checks]:: The PDP answers `@PermissionsAllowed`.
+xref:authentication.adoc[Authenticating to the PDP]:: The credential of the PEP, from a bean or the
+Quarkus OIDC client.
+xref:observability.adoc[Metrics, tracing, health and Dev UI]:: What the extension shows about its
+decisions.
+xref:customization.adoc[Replacing the defaults]:: Beans that change one part of the decision, or
+all of it.
+xref:pdps-and-limits.adoc[Tested PDPs and known limits]:: Keycloak and Cerbos, and what the
+extension does not do.
+xref:migration-from-keycloak-authorization.adoc[Migrating from quarkus-keycloak-authorization]::
+Keycloak as an AuthZEN PDP behind the same annotations.
+xref:config-reference.adoc[Configuration reference]:: Every property.
