@@ -427,6 +427,27 @@ endif::add-copy-button-to-env-var[]
 |string
 |`+++collection+++`
 
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-property-timeout]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-resource-property-timeout[`+++quarkus.authzen-enforcer.resource.property-timeout+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.resource.property-timeout+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+How long a request waits for the `ResourcePropertyLoader` bean of the application, if there is one. When the time is up, the request is denied with the status of `error-status`; `fail-open` does not let it through.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_PROPERTY_TIMEOUT+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_RESOURCE_PROPERTY_TIMEOUT+++`
+endif::add-copy-button-to-env-var[]
+--
+|link:https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/Duration.html[Duration] link:#duration-note-anchor-quarkus-authzen-enforcer_quarkus-authzen-enforcer[icon:question-circle[title=More information about the Duration format]]
+|`+++5S+++`
+
 a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-oidc-client-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-oidc-client-enabled[`+++quarkus.authzen-enforcer.oidc-client.enabled+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.authzen-enforcer.oidc-client.enabled+++[]

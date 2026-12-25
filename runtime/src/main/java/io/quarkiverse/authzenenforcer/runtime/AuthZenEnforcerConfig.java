@@ -284,6 +284,16 @@ public interface AuthZenEnforcerConfig {
          */
         @WithDefault(ResourceInferrer.Builder.DEFAULT_COLLECTION_TYPE)
         String collectionType();
+
+        /**
+         * How long a request waits for the {@code ResourcePropertyLoader} bean of the application, if there is one.
+         * When the time is up, the request is denied with the status of {@code error-status}; {@code fail-open} does
+         * not let it through.
+         *
+         * @return the timeout, a positive duration
+         */
+        @WithDefault("5s")
+        Duration propertyTimeout();
     }
 
     /**
