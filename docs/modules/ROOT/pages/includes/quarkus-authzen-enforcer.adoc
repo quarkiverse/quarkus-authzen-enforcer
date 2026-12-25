@@ -7,6 +7,69 @@ h|[.header-title]##Configuration property##
 h|Type
 h|Default
 
+a|icon:lock[title=Fixed at build time] [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-metrics-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-metrics-enabled[`+++quarkus.authzen-enforcer.metrics.enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.metrics.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether to record the meters of the client and the enforcer with Quarkus Micrometer: the calls to the PDP and their outcome, the attempts, the circuit breaker, the metadata refreshes, the enforcement results, and the events that listeners did not get. Needs the `quarkus-micrometer` extension.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_METRICS_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_METRICS_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
+a|icon:lock[title=Fixed at build time] [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-tracing-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-tracing-enabled[`+++quarkus.authzen-enforcer.tracing.enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.tracing.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether to create spans for the calls to the PDP with Quarkus OpenTelemetry, and to send the trace context to the PDP. Needs the `quarkus-opentelemetry` extension with tracing enabled.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_TRACING_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_TRACING_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
+a|icon:lock[title=Fixed at build time] [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-health-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-health-enabled[`+++quarkus.authzen-enforcer.health.enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.health.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether to add the readiness check `authzen`. It reads the state of the client and does not call the PDP: it is down while the circuit breaker of the Authorization API is open or after a failed metadata refresh. Needs the `quarkus-smallrye-health` extension.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_HEALTH_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_HEALTH_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
 a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-pdp-url[`+++quarkus.authzen-enforcer.pdp.url+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.authzen-enforcer.pdp.url+++[]
@@ -490,6 +553,90 @@ endif::add-copy-button-to-env-var[]
 |string
 |
 
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-enabled[`+++quarkus.authzen-enforcer.permissions.enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.permissions.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether the PDP answers the permission checks of Quarkus Security, such as `@PermissionsAllowed("doc:read")`. The name of a permission is the id of the resource, of the type below, and every one of its actions must be permitted. A permission without actions is denied. A permission that a `@PermissionChecker` method of the application decides is left to that method.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-resource-type]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-resource-type[`+++quarkus.authzen-enforcer.permissions.resource-type+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.permissions.resource-type+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Type of the resource of a permission check, such as `document`. Required when permission checks are enabled.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_RESOURCE_TYPE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_RESOURCE_TYPE+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-observability-resource-type]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-observability-resource-type[`+++quarkus.authzen-enforcer.observability.resource-type+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.observability.resource-type+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether the meters carry the resource type of a single evaluation as a tag, and the spans as an attribute. Every resource type adds time series: enable it only if the types are few and fixed.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_OBSERVABILITY_RESOURCE_TYPE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_OBSERVABILITY_RESOURCE_TYPE+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
+a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-observability-action-name]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-observability-action-name[`+++quarkus.authzen-enforcer.observability.action-name+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.authzen-enforcer.observability.action-name+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether the meters carry the action name of a single evaluation as a tag, and the spans as an attribute. Every action name adds time series: enable it only if the names are few and fixed.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_OBSERVABILITY_ACTION_NAME+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_OBSERVABILITY_ACTION_NAME+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++false+++`
+
 a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-action]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-policies-policy-name-action[`+++quarkus.authzen-enforcer.policies."policy-name".action+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.authzen-enforcer.policies."policy-name".action+++[]
@@ -593,48 +740,6 @@ Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_POLICIES__POLICY_NAME__CONTEX
 endif::add-copy-button-to-env-var[]
 --
 |Map<String,String>
-|
-
-a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-enabled]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-enabled[`+++quarkus.authzen-enforcer.permissions.enabled+++`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.authzen-enforcer.permissions.enabled+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Whether the PDP answers the permission checks of Quarkus Security, such as `@PermissionsAllowed("doc:read")`. The name of a permission is the id of the resource, of the type below, and every one of its actions must be permitted. A permission without actions is denied. A permission that a `@PermissionChecker` method of the application decides is left to that method.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_ENABLED+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_ENABLED+++`
-endif::add-copy-button-to-env-var[]
---
-|boolean
-|`+++false+++`
-
-a| [[quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-resource-type]] [.property-path]##link:#quarkus-authzen-enforcer_quarkus-authzen-enforcer-permissions-resource-type[`+++quarkus.authzen-enforcer.permissions.resource-type+++`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.authzen-enforcer.permissions.resource-type+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-Type of the resource of a permission check, such as `document`. Required when permission checks are enabled.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_RESOURCE_TYPE+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_AUTHZEN_ENFORCER_PERMISSIONS_RESOURCE_TYPE+++`
-endif::add-copy-button-to-env-var[]
---
-|string
 |
 
 |===

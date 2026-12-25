@@ -31,7 +31,7 @@ import io.vertx.core.json.JsonObject;
 final class FakePdp {
 
     /** One recorded evaluation request. */
-    record Request(String body, String authorization) {
+    record Request(String body, String authorization, String traceparent) {
     }
 
     private static final String URL_KEY = FakePdp.class.getName() + ".url";
@@ -58,7 +58,7 @@ final class FakePdp {
     }
 
     static List<Request> requests() {
-        return record().stream().map(r -> new Request(r[0], r[1])).toList();
+        return record().stream().map(r -> new Request(r[0], r[1], r[2])).toList();
     }
 
     static List<String> bodies() {
@@ -109,7 +109,8 @@ final class FakePdp {
                 return;
             }
             if (exchange.getRequestURI().getPath().equals("/access/v1/evaluations")) {
-                record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization") });
+                record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization"),
+                        exchange.getRequestHeaders().getFirst("traceparent") });
                 evaluations(exchange, new JsonObject(body));
                 return;
             }
@@ -118,7 +119,8 @@ final class FakePdp {
                 exchange.close();
                 return;
             }
-            record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization") });
+            record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization"),
+                    exchange.getRequestHeaders().getFirst("traceparent") });
             JsonObject request = new JsonObject(body);
             String resourceId = request.getJsonObject("resource").getString("id");
             if ("slow".equals(resourceId)) {

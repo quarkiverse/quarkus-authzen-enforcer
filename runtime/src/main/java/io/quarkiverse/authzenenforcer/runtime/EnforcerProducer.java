@@ -23,6 +23,7 @@ import io.github.authzenenforcer.core.enforce.ResourcePropertyLoader;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
 import io.github.authzenenforcer.core.model.Subject;
 import io.github.authzenenforcer.core.spi.PepListener;
+import io.github.authzenenforcer.core.spi.PepTracer;
 import io.quarkus.arc.All;
 import io.quarkus.runtime.Startup;
 
@@ -40,7 +41,8 @@ import io.quarkus.runtime.Startup;
  * <p>
  * The reserve beans combine the configuration with the application's beans of authzen-enforcer's other SPIs: an
  * {@link ActionMapper} and a {@link ResourcePropertyLoader} for the {@link Enforcer}, one at most of each, and every
- * {@link PepListener}, for both the {@link AuthZenClient} and the {@link Enforcer}, in the order of their priority.
+ * {@link PepListener}, for both the {@link AuthZenClient} and the {@link Enforcer}, in the order of their priority, and
+ * a {@link PepTracer}, one at most, for the {@link AuthZenClient}.
  */
 @Singleton
 public class EnforcerProducer {
@@ -50,7 +52,8 @@ public class EnforcerProducer {
     @Reserve
     @Priority(0)
     AuthZenClient authZenClient(AuthZenEnforcerConfig config, Instance<CredentialProvider> credentials,
-            Instance<OidcClientCredentialsFactory> oidcClients, @All List<PepListener> listeners) {
+            Instance<OidcClientCredentialsFactory> oidcClients, @All List<PepListener> listeners,
+            Instance<PepTracer> tracers) {
         AuthZenEnforcerConfig.PdpConfig pdp = config.pdp();
         AuthZenClient.Builder builder = AuthZenClient.builder().pdpUrl(pdp.url()).discovery(pdp.discovery());
         // The client checks the values; the message names the setting
@@ -75,6 +78,7 @@ public class EnforcerProducer {
         }
         // @All sorts by priority, the highest first
         listeners.forEach(builder::listener);
+        single(tracers, PepTracer.class).ifPresent(builder::tracer);
         return builder.build();
     }
 

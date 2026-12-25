@@ -43,8 +43,11 @@ import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.GeneratedResourceBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.NativeImageResourceBuildItem;
+import io.quarkus.deployment.metrics.MetricsCapabilityBuildItem;
 import io.quarkus.resteasy.reactive.server.deployment.ResteasyReactiveDeploymentBuildItem;
 import io.quarkus.resteasy.reactive.server.deployment.ResteasyReactiveResourceMethodEntriesBuildItem;
+import io.quarkus.runtime.configuration.ConfigurationException;
+import io.quarkus.runtime.metrics.MetricsFactory;
 import io.quarkus.security.spi.SecurityTransformer;
 import io.quarkus.security.spi.SecurityTransformerBuildItem;
 import io.quarkus.vertx.http.runtime.VertxHttpBuildTimeConfig;
@@ -100,6 +103,38 @@ class AuthzenEnforcerProcessor {
                     .setUnremovable()
                     .build());
         }
+    }
+
+    @BuildStep
+    void observability(AuthZenEnforcerBuildTimeConfig config, Capabilities capabilities,
+            Optional<MetricsCapabilityBuildItem> metrics, BuildProducer<AdditionalBeanBuildItem> beans) {
+        // Each bean refers to the classes of its extension; an opt-in without the extension must fail the build, not
+        // do nothing
+        if (config.metricsEnabled()) {
+            require(metrics.map(m -> m.metricsSupported(MetricsFactory.MICROMETER)).orElse(false),
+                    "metrics.enabled", "the Quarkus Micrometer extension, quarkus-micrometer");
+            beans.produce(unremovable("io.quarkiverse.authzenenforcer.runtime.AuthZenMetrics"));
+        }
+        if (config.tracingEnabled()) {
+            require(capabilities.isPresent(Capability.OPENTELEMETRY_TRACER), "tracing.enabled",
+                    "the Quarkus OpenTelemetry extension, quarkus-opentelemetry, with tracing enabled");
+            beans.produce(unremovable("io.quarkiverse.authzenenforcer.runtime.AuthZenTracing"));
+        }
+        if (config.healthEnabled()) {
+            require(capabilities.isPresent(Capability.SMALLRYE_HEALTH), "health.enabled",
+                    "the SmallRye Health extension, quarkus-smallrye-health");
+            beans.produce(unremovable("io.quarkiverse.authzenenforcer.runtime.AuthZenReadinessCheck"));
+        }
+    }
+
+    private static void require(boolean present, String setting, String extension) {
+        if (!present) {
+            throw new ConfigurationException("quarkus.authzen-enforcer." + setting + "=true needs " + extension);
+        }
+    }
+
+    private static AdditionalBeanBuildItem unremovable(String beanClass) {
+        return AdditionalBeanBuildItem.builder().addBeanClasses(beanClass).setUnremovable().build();
     }
 
     /**

@@ -26,7 +26,9 @@ final class TestApp {
                 .overrideConfigKey("quarkus.http.auth.basic", "true")
                 .overrideConfigKey("quarkus.security.users.embedded.enabled", "true")
                 .overrideConfigKey("quarkus.security.users.embedded.plain-text", "true")
-                .overrideConfigKey("quarkus.security.users.embedded.users.alice", "alice");
+                .overrideConfigKey("quarkus.security.users.embedded.users.alice", "alice")
+                // The tests have Quarkus OpenTelemetry for the tracing tests, which turn it on again
+                .overrideConfigKey("quarkus.otel.sdk.disabled", "true");
     }
 
     /**
