@@ -4,9 +4,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
@@ -19,6 +19,7 @@ import org.jboss.logging.Logger;
 
 import io.github.authzenenforcer.core.enforce.Enforcer;
 import io.github.authzenenforcer.core.enforce.PermissionSpec;
+import io.github.authzenenforcer.core.enforce.RoutePreview;
 import io.quarkus.runtime.StartupEvent;
 
 /**
@@ -30,7 +31,10 @@ import io.quarkus.runtime.StartupEvent;
  * and when values use a path parameter that a route bound to their policy does not have: each is a name or a parameter
  * that does not match, and the route would be asked about with what is inferred instead of what is configured. It
  * warns about each route whose requests will be denied without asking the PDP; the requests are still denied, the
- * warning only makes the route known before the first request.
+ * warning only makes the route known before the first request. It also warns about each route and method whose
+ * requests are let through without asking the PDP because the action mapper exempts the method, including
+ * {@code HEAD} for a {@code GET} method, which Quarkus REST serves with it unless a {@code HEAD} method has the same
+ * template.
  * <p>
  * The build writes the routes to {@value #RESOURCE}: for route {@code i} from 0, {@code route.i.endpoint} (the
  * resource method, as {@code Class#method}), {@code route.i.method} (the HTTP method), {@code route.i.template} (the
@@ -50,6 +54,12 @@ final class ProtectedRoutesCheck {
     void check(@Observes StartupEvent event, Enforcer enforcer, AuthZenEnforcerConfig config) {
         Properties routes = load();
         Map<String, ExplicitValues> values = values(routes, config);
+        Set<String> headRoutes = new HashSet<>();
+        for (int i = 0; routes.containsKey("route." + i + ".endpoint"); i++) {
+            if ("HEAD".equals(routes.getProperty("route." + i + ".method"))) {
+                headRoutes.add(routes.getProperty("route." + i + ".template"));
+            }
+        }
         // Complete messages, not format strings: what a log handler reads is what is written
         for (int i = 0; routes.containsKey("route." + i + ".endpoint"); i++) {
             String method = routes.getProperty("route." + i + ".method");
@@ -67,11 +77,18 @@ final class ProtectedRoutesCheck {
                 }
                 spec = explicit.forCheck();
             }
-            Optional<String> reason = enforcer.check(method, template, spec);
-            if (reason.isPresent()) {
-                LOG.warn("Requests to " + route + " will be denied without asking the PDP: " + reason.get());
+            RoutePreview preview = enforcer.preview(method, template, spec);
+            if (preview.getReason().isPresent()) {
+                LOG.warn("Requests to " + route + " will be denied without asking the PDP: " + preview.getReason().get());
+            } else if (preview.getKind() == RoutePreview.Kind.NOT_ENFORCED) {
+                LOG.warn(letThrough(route, method));
             } else if (LOG.isDebugEnabled()) {
-                LOG.debug("Checked " + route);
+                LOG.debug("Checked " + route + ": " + preview);
+            }
+            // Quarkus REST serves HEAD with a GET method, unless a HEAD method has the same template
+            if ("GET".equals(method) && !headRoutes.contains(template)
+                    && enforcer.preview("HEAD", template, spec).getKind() == RoutePreview.Kind.NOT_ENFORCED) {
+                LOG.warn(letThrough(route, "HEAD"));
             }
         }
         if (LOG.isDebugEnabled()) {
@@ -81,6 +98,12 @@ final class ProtectedRoutesCheck {
                         + " request time; it is not checked at startup");
             }
         }
+    }
+
+    private static String letThrough(String route, String method) {
+        return "Requests to " + route + " with method " + method + " are let through without asking the PDP: the"
+                + " action mapper exempts the method. Bind the endpoint to a policy authzen:<name> that sets the action"
+                + " to enforce them";
     }
 
     // The values of each policy authzen:<name> that the application binds, by its full name
