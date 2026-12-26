@@ -11,9 +11,9 @@ It is built on [authzen-enforcer](https://github.com/authzenenforcer/authzen-enf
 AuthZEN client with no runtime dependencies, and plugs into Quarkus Security as an HTTP security
 policy. Optionally, the PDP also answers the permission checks of `@PermissionsAllowed`.
 
-> **Status:** experimental, not yet released. Configuration and behavior may change before and
-> after the first release, with the feedback of its users; a breaking change of the configuration
-> will come with a deprecation first once the extension is in preview.
+> **Status:** experimental. Configuration and behavior may change with the feedback of its users; a
+> breaking change of the configuration will come with a deprecation first once the extension is in
+> preview.
 >
 > This is an independent project. It is not affiliated with or endorsed by the OpenID Foundation.
 
@@ -42,8 +42,9 @@ the raw request URI. When no decision can be obtained, the request is denied.
 
 ## Documentation
 
-The documentation is in [`docs/`](docs/modules/ROOT/pages/index.adoc) and will be published at
-<https://docs.quarkiverse.io/quarkus-authzen-enforcer/dev/>.
+The [documentation](https://docs.quarkiverse.io/quarkus-authzen-enforcer/dev/) covers the
+installation, the configuration and the migration from `quarkus-keycloak-authorization`. Its source is
+in [`docs/`](docs/modules/ROOT/pages/index.adoc).
 
 ## Building
 
