@@ -115,6 +115,15 @@ the resource from the route; see xref:inference.adoc[Inference].
 `quarkus.authzen-enforcer.fail-open` lets requests through only while the PDP is unavailable.
 * `claim-information-point`.
 
+Two more things work differently:
+
+* *Resources owned by a user*: through AuthZEN, Keycloak finds only the resources that the client
+itself owns. A request about a resource of a user is denied, also for its owner and for users it is
+shared with.
+* *The permissions in a requesting party token (RPT)*: the extension accepts the token as the caller's
+access token, but does not read its permissions. The PDP is asked for each request, so a permission
+that was revoked after the token was issued no longer grants access.
+
 == Policies that read the caller's token
 
 `quarkus-keycloak-authorization` sends the caller's token to Keycloak, so Keycloak builds the
