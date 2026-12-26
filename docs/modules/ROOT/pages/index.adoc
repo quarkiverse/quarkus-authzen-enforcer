@@ -11,8 +11,8 @@ It is built on https://github.com/authzenenforcer/authzen-enforcer[authzen-enfor
 AuthZEN client with no runtime dependencies, and plugs into Quarkus Security as the HTTP security
 policy named `authzen`.
 
-NOTE: The extension is experimental and not yet released. Configuration and behavior may change
-before and after the first release, with the feedback of its users.
+NOTE: The extension is experimental. Configuration and behavior may change with the feedback of its
+users.
 
 == Installation
 
