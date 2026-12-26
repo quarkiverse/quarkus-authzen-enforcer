@@ -9,7 +9,7 @@
     </parent>
     <groupId>io.quarkiverse.authzenenforcer</groupId>
     <artifactId>quarkus-authzen-enforcer-parent</artifactId>
-    <version>0.1.0</version>
+    <version>999-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Quarkus AuthZEN Enforcer - Parent</name>
 
@@ -31,7 +31,7 @@
         <connection>scm:git:git@github.com:quarkiverse/quarkus-authzen-enforcer.git</connection>
         <developerConnection>scm:git:git@github.com:quarkiverse/quarkus-authzen-enforcer.git</developerConnection>
         <url>https://github.com/quarkiverse/quarkus-authzen-enforcer</url>
-      <tag>0.1.0</tag>
+      <tag>HEAD</tag>
   </scm>
 
     <properties>
