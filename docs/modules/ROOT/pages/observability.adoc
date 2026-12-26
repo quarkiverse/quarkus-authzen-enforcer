@@ -1,6 +1,28 @@
-= Metrics, tracing, health and Dev UI
+= Logging, metrics, tracing, health and Dev UI
 
 include::./includes/attributes.adoc[]
+
+== Logging
+
+The log has two categories, and the level of one does not change the other:
+
+`io.quarkiverse.authzenenforcer`:: The extension. Warnings for routes and permissions that it cannot
+ask the PDP about, and at `DEBUG` each route checked at startup, see xref:inference.adoc[Inference].
+`io.github.authzenenforcer`:: The authzen-enforcer library, which infers the requests and calls the
+PDP. A warning when the PDP gives no decision, at most once a minute, and the first time that requests
+to a route are refused because their action or resource cannot be inferred. At `DEBUG`, the action and
+the resource type inferred for each request to a route, and each HTTP exchange with the PDP: its
+`X-Request-ID`, the status or the failure, the duration and the retries.
+
+The warnings need no configuration. To follow single requests, turn on `DEBUG` for the library:
+
+[source,properties]
+----
+quarkus.log.category."io.github.authzenenforcer".level=DEBUG
+----
+
+A permit or a deny of the PDP is not logged: at `DEBUG` it is an exchange that returned HTTP 200. The
+decisions show in the metrics and, in dev mode, in the <<dev-ui,Dev UI>>.
 
 == Metrics, tracing and health
 
@@ -40,7 +62,7 @@ quarkus.authzen-enforcer.observability.resource-type=true
 quarkus.authzen-enforcer.observability.action-name=true
 ----
 
-
+[[dev-ui]]
 == Dev UI
 
 In dev mode, the card of the extension in the Dev UI has three pages. None of them contacts the
