@@ -29,6 +29,12 @@ the value of that variable. A collection route, one without an id variable, beco
 `{"type": "collection", "id": "documents"}`. In nested routes, such as
 `GET /tenants/{t}/documents`, the parent resource travels in `resource.properties.parent`.
 
+The type follows the path: renaming `/documents/{id}` to `/files/{id}` changes the type that the PDP
+is asked about from `documents` to `files`, and no warning is logged, since the new route can be
+inferred as well. A static prefix, such as `/api/v2`, and the name of the variable do not affect what
+is inferred. To keep the type across such a rename, name it with
+`quarkus.authzen-enforcer.resource.type-names` or with an <<explicit-values,explicit value>>.
+
 Routes from which nothing can be inferred safely are denied without asking the PDP, for example a
 variable that does not follow a static segment (`/{tenant}/documents`), more than one candidate id,
 a variable name that appears twice (`/docs/{id}/comments/{id}`), or a write to
