@@ -46,6 +46,11 @@ Tracing:: Needs `quarkus-opentelemetry`. A span for each call to the PDP and for
 of it, in the trace of the request, and the trace context sent to the PDP in `traceparent`. Your own
 `PepTracer` bean takes the place of these spans; together with `tracing.enabled` it stops the
 application.
++
+Quarkus decides which traces are recorded. In production mode it records 10% of the traces that
+start in the application by default, so most requests show no spans for the PDP either. To record all
+of them, set `quarkus.otel.traces.sampler.arg=1.0`; see
+https://quarkus.io/guides/opentelemetry-tracing#sampler[Sampler] in the Quarkus guide.
 
 Health:: Needs `quarkus-smallrye-health`. The readiness check `authzen`. It reads the state of the
 client and never calls the PDP: it is down while the circuit breaker of the Authorization API is open
