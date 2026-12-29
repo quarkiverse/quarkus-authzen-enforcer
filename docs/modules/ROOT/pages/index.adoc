@@ -115,8 +115,8 @@ xref:observability.adoc[Logging, metrics, tracing, health and Dev UI]:: What the
 about its decisions.
 xref:customization.adoc[Replacing the defaults]:: Beans that change one part of the decision, or
 all of it.
-xref:pdps-and-limits.adoc[Tested PDPs and known limits]:: Keycloak and Cerbos, and what the
-extension does not do.
+xref:pdps-and-limits.adoc[Tested PDPs and known limits]:: Keycloak, Cerbos and OPA, and what
+the extension does not do.
 xref:migration-from-keycloak-authorization.adoc[Migrating from quarkus-keycloak-authorization]::
 Keycloak as an AuthZEN PDP behind the same annotations.
 xref:config-reference.adoc[Configuration reference]:: Every property.

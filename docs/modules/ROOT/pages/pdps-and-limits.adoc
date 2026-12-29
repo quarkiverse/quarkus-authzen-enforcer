@@ -5,8 +5,8 @@ include::./includes/attributes.adoc[]
 [[tested-pdps]]
 == Tested PDPs
 
-The integration tests run the extension against Keycloak and Cerbos as AuthZEN PDPs, in JVM and
-native mode, at the versions in
+The integration tests run the extension against Keycloak, Cerbos and Open Policy Agent (OPA) as AuthZEN
+PDPs, in JVM and native mode, at the versions in
 https://github.com/quarkiverse/quarkus-authzen-enforcer/blob/main/integration-tests/compose.yaml[`integration-tests/compose.yaml`]:
 routes that are permitted and denied, and permission checks with one and with several actions.
 
@@ -17,6 +17,14 @@ xref:authentication.adoc#oidc-client[With the Quarkus OIDC client]). Keycloak kn
 
 Cerbos:: It takes the roles of the principal from the subject property `cerbos.roles`: set
 `quarkus.authzen-enforcer.subject.roles.property=cerbos.roles`.
+
+OPA:: OPA itself has no AuthZEN API. The tests use the community build
+https://github.com/dyokto/opa-authzen-plugin[opa-authzen-plugin], which adds it. The policy reads the
+request as `input`, so you choose the subject property for the roles, such as
+`quarkus.authzen-enforcer.subject.roles.property=roles` for `input.subject.properties.roles`. If OPA
+requires a token, its `system.authz` policy has to allow `/.well-known/authzen-configuration` without
+one: the PDP metadata is requested without credentials, and every request is denied while it cannot be
+read.
 
 [[known-limits]]
 == Known limits

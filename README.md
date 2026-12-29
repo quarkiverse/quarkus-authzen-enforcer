@@ -54,8 +54,8 @@ mvn clean install
 
 Java 21 and Quarkus 4.x are required.
 
-The integration tests run against Keycloak and Cerbos as AuthZEN PDPs, which Testcontainers starts. They need a
-container runtime that Testcontainers supports, such as Docker or Podman; see
+The integration tests run against Keycloak, Cerbos and Open Policy Agent (OPA) as AuthZEN PDPs, which Testcontainers starts.
+They need a container runtime that Testcontainers supports, such as Docker or Podman; see
 [Supported container runtimes](https://java.testcontainers.org/supported_docker_environment/). Without one, build the
 extension and run its own tests only:
 

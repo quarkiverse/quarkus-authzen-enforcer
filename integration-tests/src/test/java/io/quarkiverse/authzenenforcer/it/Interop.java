@@ -7,13 +7,13 @@ import java.util.Map;
 
 import io.restassured.specification.RequestSpecification;
 
-/** What the interop tests share: the configuration that both PDPs need, and the callers. */
+/** What the interop tests share: the configuration that the PDPs need, and the callers. */
 final class Interop {
 
     private Interop() {
     }
 
-    /** The configuration of a PDP, with the resource type and the permission checks that the policies of both use. */
+    /** The configuration of a PDP, with the resource type and the permission checks that all policies use. */
     static Map<String, String> config(Map<String, String> pdp) {
         Map<String, String> config = new HashMap<>(pdp);
         // The policies name the resource type document; the routes are under /documents
