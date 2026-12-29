@@ -1,11 +1,15 @@
 package io.quarkiverse.authzenenforcer.runtime;
 
+import java.util.List;
+
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Singleton;
 
 import org.jboss.logging.Logger;
 
 import io.github.authzenenforcer.core.enforce.Enforcer;
+import io.github.authzenenforcer.core.enforce.RouteOverrides;
 import io.github.authzenenforcer.core.enforce.RoutePreview;
 import io.quarkus.runtime.StartupEvent;
 
@@ -23,6 +27,9 @@ import io.quarkus.runtime.StartupEvent;
  * {@code HEAD} for a {@code GET} method, which Quarkus REST serves with it unless a {@code HEAD} method has the same
  * template.
  * <p>
+ * An entry of the application's {@link RouteOverrides} bean that applies to none of these routes gets a warning, not a
+ * failure: it may be for the method of a sub-resource, whose route only a request shows.
+ * <p>
  * The routes are those of {@link ProtectedRoutes}.
  */
 @Singleton
@@ -30,7 +37,8 @@ final class ProtectedRoutesCheck {
 
     private static final Logger LOG = Logger.getLogger(ProtectedRoutesCheck.class);
 
-    void check(@Observes StartupEvent event, Enforcer enforcer, AuthZenEnforcerConfig config) {
+    void check(@Observes StartupEvent event, Enforcer enforcer, AuthZenEnforcerConfig config,
+            Instance<RouteOverrides> overrides) {
         ProtectedRoutes protectedRoutes = ProtectedRoutes.of(enforcer, config);
         // Complete messages, not format strings: what a log handler reads is what is written
         for (ProtectedRoutes.Route route : protectedRoutes.getRoutes()) {
@@ -49,11 +57,32 @@ final class ProtectedRoutesCheck {
                 LOG.debug("Checked " + route + ": " + preview);
             }
         }
+        EnforcerProducer.single(overrides, RouteOverrides.class)
+                .ifPresent(values -> checkOverrides(values, protectedRoutes));
         if (LOG.isDebugEnabled()) {
             for (ProtectedRoutes.UncheckedMethod method : protectedRoutes.getUnchecked()) {
                 LOG.debug(method.getEndpoint() + " is bound to the " + method.getPolicy() + " policy, but its route is"
                         + " only known at request time; it is not checked at startup");
             }
+        }
+    }
+
+    // The values of an entry that applies to no route are lost, and the route left to the inference
+    private static void checkOverrides(RouteOverrides overrides, ProtectedRoutes protectedRoutes) {
+        List<ProtectedRoutes.Route> routes = protectedRoutes.getRoutes();
+        for (RouteOverrides.Entry entry : overrides.getEntries()) {
+            String pattern = entry.getRoutePattern();
+            if (routes.stream().anyMatch(route -> entry.appliesTo(route.getMethod(), route.getTemplate()))) {
+                continue;
+            }
+            boolean otherMethod = routes.stream().anyMatch(route -> route.getTemplate().equals(pattern));
+            LOG.warn("The RouteOverrides bean has values for " + entry.getMethod().map(method -> method + " ").orElse("")
+                    + pattern + ", but " + (otherMethod
+                            ? "the resource methods of that route that are bound to an authzen policy serve other methods"
+                            : "no resource method bound to an authzen policy has that route")
+                    + (protectedRoutes.getUnchecked().isEmpty() ? ""
+                            : ". It has an effect only if it is the route of a sub-resource method, which is not checked"
+                                    + " at startup"));
         }
     }
 }
