@@ -1,0 +1,5 @@
+# The rule of policy.rego that answers the AuthZEN requests
+plugins:
+  authzen:
+    path: authzen
+    decision: allow

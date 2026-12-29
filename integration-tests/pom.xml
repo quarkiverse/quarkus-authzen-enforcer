@@ -43,7 +43,7 @@
             <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Keycloak and Cerbos as real AuthZEN PDPs -->
+        <!-- Keycloak, Cerbos and OPA as real AuthZEN PDPs -->
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers</artifactId>

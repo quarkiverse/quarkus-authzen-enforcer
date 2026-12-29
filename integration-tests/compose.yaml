@@ -17,3 +17,12 @@ services:
       - "127.0.0.1:3592:3592"
     volumes:
       - ./src/test/resources/cerbos:/policies:ro
+  opa:
+    # OPA itself has no AuthZEN API; this community build adds it
+    image: ghcr.io/dyokto/opa-authzen-plugin:0.14.0
+    # OPA listens on localhost only by default, which the published port does not reach
+    command: ["run", "--server", "--addr", "0.0.0.0:8181", "--config-file", "/opa/config.yaml", "/opa/policy.rego"]
+    ports:
+      - "127.0.0.1:8181:8181"
+    volumes:
+      - ./src/test/resources/opa:/opa:ro
