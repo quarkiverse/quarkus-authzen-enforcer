@@ -2,6 +2,13 @@
 
 <h1 align="center">Quarkus AuthZEN Enforcer</h1>
 
+<p align="center">
+<a href="https://central.sonatype.com/artifact/io.quarkiverse.authzenenforcer/quarkus-authzen-enforcer"><img src="https://img.shields.io/maven-central/v/io.quarkiverse.authzenenforcer/quarkus-authzen-enforcer?logo=apache-maven" alt="Maven Central"></a>
+<a href="https://github.com/quarkiverse/quarkus-authzen-enforcer/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/quarkiverse/quarkus-authzen-enforcer/build.yml?branch=main&amp;label=build" alt="Build"></a>
+<a href="https://docs.quarkiverse.io/quarkus-authzen-enforcer/dev/"><img src="https://img.shields.io/badge/docs-docs.quarkiverse.io-blue" alt="Documentation"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/quarkiverse/quarkus-authzen-enforcer" alt="License"></a>
+</p>
+
 A Quarkus extension that makes your application a **Policy Enforcement Point (PEP)** for the
 [OpenID AuthZEN Authorization API](https://openid.net/specs/authorization-api-1_0-final.html).
 Before a Jakarta REST resource method runs, it asks a Policy Decision Point (PDP) whether the caller
