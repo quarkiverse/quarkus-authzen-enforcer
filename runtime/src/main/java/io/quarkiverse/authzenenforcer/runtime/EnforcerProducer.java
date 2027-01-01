@@ -20,6 +20,7 @@ import io.github.authzenenforcer.core.enforce.Enforcer;
 import io.github.authzenenforcer.core.enforce.RequestInferrer;
 import io.github.authzenenforcer.core.enforce.ResourceInferrer;
 import io.github.authzenenforcer.core.enforce.ResourcePropertyLoader;
+import io.github.authzenenforcer.core.enforce.RouteOverrides;
 import io.github.authzenenforcer.core.enforce.SubjectResolver;
 import io.github.authzenenforcer.core.model.Subject;
 import io.github.authzenenforcer.core.spi.PepListener;
@@ -40,9 +41,9 @@ import io.quarkus.runtime.Startup;
  *
  * <p>
  * The reserve beans combine the configuration with the application's beans of authzen-enforcer's other SPIs: an
- * {@link ActionMapper} and a {@link ResourcePropertyLoader} for the {@link Enforcer}, one at most of each, and every
- * {@link PepListener}, for both the {@link AuthZenClient} and the {@link Enforcer}, in the order of their priority, and
- * a {@link PepTracer}, one at most, for the {@link AuthZenClient}.
+ * {@link ActionMapper}, a {@link RouteOverrides} and a {@link ResourcePropertyLoader} for the {@link Enforcer}, one at
+ * most of each, and every {@link PepListener}, for both the {@link AuthZenClient} and the {@link Enforcer}, in the order
+ * of their priority, and a {@link PepTracer}, one at most, for the {@link AuthZenClient}.
  */
 @Singleton
 public class EnforcerProducer {
@@ -99,8 +100,8 @@ public class EnforcerProducer {
     @Priority(0)
     @Startup
     Enforcer enforcer(AuthZenClient client, SubjectResolver subjects, ResourceInferrer resources,
-            Instance<ActionMapper> actions, Instance<ResourcePropertyLoader> loaders, @All List<PepListener> listeners,
-            AuthZenEnforcerConfig config) {
+            Instance<ActionMapper> actions, Instance<RouteOverrides> overrides, Instance<ResourcePropertyLoader> loaders,
+            @All List<PepListener> listeners, AuthZenEnforcerConfig config) {
         // Without Quarkus Security, nothing checks permissions: the opt-in must fail the application, not do nothing
         if (config.permissions().enabled() && !present("io.quarkus.security.runtime.QuarkusSecurityIdentity")) {
             throw new IllegalStateException("quarkus.authzen-enforcer.permissions.enabled=true needs the Quarkus"
@@ -111,6 +112,7 @@ public class EnforcerProducer {
                 .orElse(subjects);
         RequestInferrer.Builder inferrer = RequestInferrer.builder().resourceInferrer(resources).subjectResolver(resolver);
         single(actions, ActionMapper.class).ifPresent(inferrer::actionMapper);
+        single(overrides, RouteOverrides.class).ifPresent(inferrer::overrides);
         AuthZenEnforcerConfig.AnonymousConfig anonymous = config.anonymous();
         if (anonymous.enabled()) {
             inferrer.anonymousSubject(Subject.of(anonymous.type(), anonymous.id()));
@@ -123,7 +125,7 @@ public class EnforcerProducer {
     }
 
     // Not isResolvable(): two beans must fail the application, not leave it to chance which one is used
-    private static <T> Optional<T> single(Instance<T> beans, Class<T> type) {
+    static <T> Optional<T> single(Instance<T> beans, Class<T> type) {
         if (beans.isUnsatisfied()) {
             return Optional.empty();
         }

@@ -141,3 +141,46 @@ in `quarkus.authzen-enforcer.policies.<name>`, values that no resource class or 
 and values that use a path parameter that a route bound to their policy does not have. A value that
 is blank or starts or ends with whitespace stops it too. The startup check of the routes takes the
 explicit values into account.
+
+[[route-overrides]]
+=== Values of many routes in one bean
+
+A `RouteOverrides` bean of your application gives the values of many routes in one place, by route
+template and HTTP method. The resource methods then share one binding, such as
+`@AuthorizationPolicy(name = "authzen")` on the class, instead of a named policy each:
+
+[source,java]
+----
+@Produces
+@Singleton
+RouteOverrides routeOverrides() {
+    return RouteOverrides.builder()
+            .route("POST", "/orders/{id}/cancel", PermissionSpec.builder().action("cancel").build())
+            .route("/{tenant}/reports/{id}", PermissionSpec.builder()
+                    .resourceType("report")
+                    .resourceId("{id}")
+                    .resourceProperty("tenant", "{tenant}")
+                    .build())
+            .build();
+}
+----
+
+Each value comes from the first of: the policy `authzen:<name>` that the resource method is bound to,
+the entry for the HTTP method, the entry for every method, and the inference. Values for `GET` also
+apply to `HEAD`, which Quarkus REST serves with the `@GET` method, unless an entry for `HEAD` has its
+own.
+
+The key is the whole template of the route, with `quarkus.http.root-path` and the `@ApplicationPath`,
+as the startup check names it.
+
+A resource id, resource property or context value that is exactly one path parameter in braces, such as
+`{id}`, is the value of that parameter in the request. Every other value is literal, and so are the
+action and the types. The application does not start if a value names a parameter that the template does
+not have, or combines one with other text. A request is denied without asking the PDP if a value names
+a parameter and any path parameter of the request is empty, longer than
+`quarkus.authzen-enforcer.resource.max-id-length` or contains a control character.
+
+An entry does not protect a route: only the policy binding does. At startup, an entry that applies to
+no resource method bound to an `authzen` policy, for example because of a typo, is logged as a
+warning. The route of a sub-resource method is only known at request time, so an entry for one gets
+the warning as well, and still applies.
