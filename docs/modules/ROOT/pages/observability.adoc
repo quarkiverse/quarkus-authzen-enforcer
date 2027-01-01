@@ -11,8 +11,8 @@ ask the PDP about, and at `DEBUG` each route checked at startup, see xref:infere
 `io.github.authzenenforcer`:: The authzen-enforcer library, which infers the requests and calls the
 PDP. A warning when the PDP gives no decision, at most once a minute, and the first time that requests
 to a route are refused because their action or resource cannot be inferred. At `DEBUG`, the action and
-the resource type inferred for each request to a route, and each HTTP exchange with the PDP: its
-`X-Request-ID`, the status or the failure, the duration and the retries.
+the resource type inferred for each request to a route, each HTTP exchange with the PDP: its
+`X-Request-ID`, the status or the failure, the duration and the retries, and each decision of the PDP.
 
 The warnings need no configuration. To follow single requests, turn on `DEBUG` for the library:
 
@@ -21,8 +21,11 @@ The warnings need no configuration. To follow single requests, turn on `DEBUG` f
 quarkus.log.category."io.github.authzenenforcer".level=DEBUG
 ----
 
-A permit or a deny of the PDP is not logged: at `DEBUG` it is an exchange that returned HTTP 200. The
-decisions show in the metrics and, in dev mode, in the <<dev-ui,Dev UI>>.
+A decision is logged with its outcome, the action and the resource type, such as `The PDP decided DENIED
+for action read on a documents`, so a `403` without such a line has another cause than a deny of the PDP.
+The line names neither the subject nor the resource id. A permission check of several actions logs a line
+for each action up to the first one denied. The decisions also show in the metrics and, in dev mode, in
+the <<dev-ui,Dev UI>>.
 
 == Metrics, tracing and health
 
