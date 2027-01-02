@@ -18,9 +18,44 @@ public class PdpCredentials implements CredentialProvider {
 }
 ----
 
+`getCredential` is called for every request to the PDP, often on an event loop thread, so it must not
+block: return a token that the application already has, or override `getCredentialAsync` to obtain one.
+
 Without such a bean, requests to the PDP carry no credential. See
 https://github.com/authzenenforcer/authzen-enforcer/blob/main/docs/credentials.md[Credentials] for
-Bearer and DPoP credentials.
+caching, renewing and rejected tokens.
+
+[[dpop]]
+== With DPoP
+
+A DPoP-bound token (RFC 9449) is useless without the key that it is bound to. Return it together with
+a signer for that key:
+
+[source,java]
+----
+@Singleton
+public class PdpCredentials implements CredentialProvider {
+
+    private final DpopSigner signer = DpopSigner.of(loadKeyPair()); // <1>
+    private volatile AccessCredential credential;
+
+    void renewed(String token) { // <2>
+        credential = AccessCredential.dpop(token, signer);
+    }
+
+    @Override
+    public AccessCredential getCredential() {
+        return credential; // <3>
+    }
+}
+----
+<1> The key pair of the PEP, for example an EC key on P-256. `loadKeyPair` is code of your application.
+<2> Your application calls it with each new token, obtained from the authorization server with a proof
+of the same key.
+<3> While there is no token yet, requests are denied without asking the PDP.
+
+The extension sends a new proof with every request to the PDP, and repeats a request with the nonce
+that the PDP asks for. Obtaining and renewing the token is up to your application.
 
 [[oidc-client]]
 == With the Quarkus OIDC client

@@ -5,11 +5,13 @@ import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -21,7 +23,8 @@ import io.vertx.core.json.JsonObject;
  * {@code deny_on_first_deny} when the request asks for it. For the resource id {@code unavailable} it answers {@code 503}, as
  * an unavailable
  * PDP, for {@code rejected} {@code 401}, as a PDP that rejects the PEP's credential, and for {@code slow} it answers
- * after {@link #SLOW}. It also records the path of every request, the metadata request included, and issues tokens
+ * after {@link #SLOW}. For {@code nonce} it requires {@link #NONCE} in the DPoP proof. It also records the path of every
+ * request, the metadata request included, and issues tokens
  * at {@link #TOKEN_PATH}.
  *
  * <p>
@@ -31,7 +34,7 @@ import io.vertx.core.json.JsonObject;
 final class FakePdp {
 
     /** One recorded evaluation request. */
-    record Request(String body, String authorization, String traceparent) {
+    record Request(String body, String authorization, String traceparent, String dpop) {
     }
 
     private static final String URL_KEY = FakePdp.class.getName() + ".url";
@@ -44,6 +47,9 @@ final class FakePdp {
 
     /** How long the PDP takes to answer for the resource id {@code slow}. */
     static final Duration SLOW = Duration.ofSeconds(2);
+
+    /** The DPoP nonce that the PDP requires for the resource id {@code nonce}. */
+    static final String NONCE = "pdp-nonce-1";
 
     private FakePdp() {
     }
@@ -58,7 +64,7 @@ final class FakePdp {
     }
 
     static List<Request> requests() {
-        return record().stream().map(r -> new Request(r[0], r[1], r[2])).toList();
+        return record().stream().map(r -> new Request(r[0], r[1], r[2], r[3])).toList();
     }
 
     static List<String> bodies() {
@@ -94,6 +100,20 @@ final class FakePdp {
         return (List<String[]>) System.getProperties().computeIfAbsent(RECORD_KEY, k -> new CopyOnWriteArrayList<String[]>());
     }
 
+    private static void record(String body, Headers headers) {
+        record().add(new String[] { body, headers.getFirst("Authorization"), headers.getFirst("traceparent"),
+                headers.getFirst("DPoP") });
+    }
+
+    // The nonce claim of a proof, or null; the tests verify the proof itself
+    private static String nonce(String proof) {
+        if (proof == null) {
+            return null;
+        }
+        byte[] claims = Base64.getUrlDecoder().decode(proof.split("\\.")[1]);
+        return new JsonObject(new String(claims, StandardCharsets.UTF_8)).getString("nonce");
+    }
+
     private static HttpServer start() {
         HttpServer server;
         try {
@@ -109,8 +129,7 @@ final class FakePdp {
                 return;
             }
             if (exchange.getRequestURI().getPath().equals("/access/v1/evaluations")) {
-                record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization"),
-                        exchange.getRequestHeaders().getFirst("traceparent") });
+                record(body, exchange.getRequestHeaders());
                 evaluations(exchange, new JsonObject(body));
                 return;
             }
@@ -119,8 +138,7 @@ final class FakePdp {
                 exchange.close();
                 return;
             }
-            record().add(new String[] { body, exchange.getRequestHeaders().getFirst("Authorization"),
-                    exchange.getRequestHeaders().getFirst("traceparent") });
+            record(body, exchange.getRequestHeaders());
             JsonObject request = new JsonObject(body);
             String resourceId = request.getJsonObject("resource").getString("id");
             if ("slow".equals(resourceId)) {
@@ -128,6 +146,13 @@ final class FakePdp {
             }
             if ("unavailable".equals(resourceId) || "rejected".equals(resourceId)) {
                 exchange.sendResponseHeaders("unavailable".equals(resourceId) ? 503 : 401, -1);
+                exchange.close();
+                return;
+            }
+            if ("nonce".equals(resourceId) && !NONCE.equals(nonce(exchange.getRequestHeaders().getFirst("DPoP")))) {
+                exchange.getResponseHeaders().add("WWW-Authenticate", "DPoP error=\"use_dpop_nonce\"");
+                exchange.getResponseHeaders().add("DPoP-Nonce", NONCE);
+                exchange.sendResponseHeaders(401, -1);
                 exchange.close();
                 return;
             }
