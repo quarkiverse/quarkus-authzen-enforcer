@@ -142,6 +142,20 @@ and values that use a path parameter that a route bound to their policy does not
 is blank or starts or ends with whitespace stops it too. The startup check of the routes takes the
 explicit values into account.
 
+On a collection, such as `GET /documents`, two kinds of values are logged as a warning at startup,
+also when they come from a <<route-overrides,`RouteOverrides` bean>>:
+
+* An id from a path parameter: callers would choose the collection that the PDP is asked about. Use a
+literal id.
+* The type of a single resource, for example because one policy with `resource-type=document` is bound
+to the whole class: the PDP is asked about `{"type": "document", "id": "documents"}`, as about one
+document with that id. Give the collection a type of its own, such as `document-list`.
+
+Values that set the action, the type and an id from a path parameter name a single resource on purpose,
+as for `GET /documents/{id}/download`, and get no warning. The type of a collection is compared only
+with the types of the routes known at startup: a single resource that only a sub-resource method, or
+another application, asks the PDP about is not noticed.
+
 [[route-overrides]]
 === Values of many routes in one bean
 

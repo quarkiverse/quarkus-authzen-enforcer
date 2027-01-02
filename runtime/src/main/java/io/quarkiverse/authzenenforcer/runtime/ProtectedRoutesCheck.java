@@ -1,6 +1,10 @@
 package io.quarkiverse.authzenenforcer.runtime;
 
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
@@ -9,6 +13,7 @@ import jakarta.inject.Singleton;
 import org.jboss.logging.Logger;
 
 import io.github.authzenenforcer.core.enforce.Enforcer;
+import io.github.authzenenforcer.core.enforce.PermissionSpec;
 import io.github.authzenenforcer.core.enforce.RouteOverrides;
 import io.github.authzenenforcer.core.enforce.RoutePreview;
 import io.quarkus.runtime.StartupEvent;
@@ -29,6 +34,11 @@ import io.quarkus.runtime.StartupEvent;
  * <p>
  * An entry of the application's {@link RouteOverrides} bean that applies to none of these routes gets a warning, not a
  * failure: it may be for the method of a sub-resource, whose route only a request shows.
+ * <p>
+ * The explicit values of a collection, such as {@code GET /documents}, get a warning when they take its id from the
+ * path, so that callers choose the collection, or give it the type that a route of this check has for a single
+ * resource, so that the PDP cannot tell the two apart. Values that set the action, the type and an id from the path
+ * name a single resource on purpose, as for {@code GET /documents/{id}/download}.
  * <p>
  * The routes are those of {@link ProtectedRoutes}.
  */
@@ -57,14 +67,57 @@ final class ProtectedRoutesCheck {
                 LOG.debug("Checked " + route + ": " + preview);
             }
         }
-        EnforcerProducer.single(overrides, RouteOverrides.class)
-                .ifPresent(values -> checkOverrides(values, protectedRoutes));
+        Optional<RouteOverrides> configured = EnforcerProducer.single(overrides, RouteOverrides.class);
+        configured.ifPresent(values -> checkOverrides(values, protectedRoutes));
+        checkCollections(protectedRoutes.getRoutes(), configured.orElse(RouteOverrides.none()));
         if (LOG.isDebugEnabled()) {
             for (ProtectedRoutes.UncheckedMethod method : protectedRoutes.getUnchecked()) {
                 LOG.debug(method.getEndpoint() + " is bound to the " + method.getPolicy() + " policy, but its route is"
                         + " only known at request time; it is not checked at startup");
             }
         }
+    }
+
+    private static void checkCollections(List<ProtectedRoutes.Route> routes, RouteOverrides overrides) {
+        Set<String> singleTypes = new HashSet<>();
+        for (ProtectedRoutes.Route route : routes) {
+            RoutePreview preview = route.getPreview();
+            // A literal id can be the one of a collection whose route cannot be inferred
+            if ((!preview.isCollection() || namesSingleResource(values(route, overrides)))
+                    && preview.getResourceId().filter(ExplicitValues::isVariable).isPresent()) {
+                preview.getResourceType().ifPresent(singleTypes::add);
+            }
+        }
+        // The HEAD route of a GET method gives the same message
+        Set<String> warnings = new LinkedHashSet<>();
+        for (ProtectedRoutes.Route route : routes) {
+            PermissionSpec values = values(route, overrides);
+            if (!route.getPreview().isCollection() || namesSingleResource(values)) {
+                continue;
+            }
+            Optional<String> sharedType = values.getResourceType().filter(singleTypes::contains);
+            if (takesIdFromPath(values)) {
+                warnings.add(route + " takes the id of its collection from the path; callers choose the collection that"
+                        + " the PDP is asked about. Use a literal id");
+            } else if (sharedType.isPresent()) {
+                warnings.add(route + " asks about its collection with the type '" + sharedType.get() + "' of a single"
+                        + " resource; the PDP cannot tell them apart. Use another type for the collection");
+            }
+        }
+        warnings.forEach(LOG::warn);
+    }
+
+    // As the enforcer combines them
+    private static PermissionSpec values(ProtectedRoutes.Route route, RouteOverrides overrides) {
+        return route.getValues().orElse(overrides.forRoute(route.getMethod(), route.getTemplate()));
+    }
+
+    private static boolean namesSingleResource(PermissionSpec values) {
+        return values.getAction().isPresent() && values.getResourceType().isPresent() && takesIdFromPath(values);
+    }
+
+    private static boolean takesIdFromPath(PermissionSpec values) {
+        return values.getResourceId().filter(ExplicitValues::isVariable).isPresent();
     }
 
     // The values of an entry that applies to no route are lost, and the route left to the inference
