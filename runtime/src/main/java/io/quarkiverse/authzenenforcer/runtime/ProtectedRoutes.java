@@ -87,9 +87,10 @@ public final class ProtectedRoutes {
                 }
                 spec = explicit.forCheck();
             }
-            routes.add(new Route(endpoint, method, method, template, policy, enforcer.preview(method, template, spec)));
+            routes.add(new Route(endpoint, method, method, template, policy, spec,
+                    enforcer.preview(method, template, spec)));
             if ("GET".equals(method) && !headTemplates.contains(template)) {
-                routes.add(new Route(endpoint, method, "HEAD", template, policy,
+                routes.add(new Route(endpoint, method, "HEAD", template, policy, spec,
                         enforcer.preview("HEAD", template, spec)));
             }
         }
@@ -176,15 +177,17 @@ public final class ProtectedRoutes {
         private final String method;
         private final String template;
         private final String policy;
+        private final PermissionSpec values;
         private final RoutePreview preview;
 
         private Route(String endpoint, String declaredMethod, String method, String template, String policy,
-                RoutePreview preview) {
+                PermissionSpec values, RoutePreview preview) {
             this.endpoint = endpoint;
             this.declaredMethod = declaredMethod;
             this.method = method;
             this.template = template;
             this.policy = policy;
+            this.values = values;
             this.preview = preview;
         }
 
@@ -232,6 +235,12 @@ public final class ProtectedRoutes {
          */
         public String getPolicy() {
             return policy;
+        }
+
+        // The values of a policy authzen:<name>, with path parameters as they are written; not those of the
+        // RouteOverrides bean
+        PermissionSpec getValues() {
+            return values;
         }
 
         /**

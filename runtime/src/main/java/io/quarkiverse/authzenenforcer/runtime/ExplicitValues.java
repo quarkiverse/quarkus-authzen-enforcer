@@ -130,6 +130,16 @@ final class ExplicitValues {
         }
     }
 
+    /**
+     * Tells whether a value is a path parameter in braces, and so chosen by the caller.
+     *
+     * @param value the value
+     * @return {@code true} for a value such as {@code {id}}
+     */
+    static boolean isVariable(String value) {
+        return variable(value).isPresent();
+    }
+
     private static Optional<String> variable(String value) {
         Matcher matcher = VARIABLE.matcher(value);
         return matcher.matches() ? Optional.of(matcher.group(1)) : Optional.empty();
