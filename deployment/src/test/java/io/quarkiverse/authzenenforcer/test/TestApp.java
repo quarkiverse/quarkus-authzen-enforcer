@@ -16,6 +16,9 @@ final class TestApp {
     // The logger of the startup check of the routes bound to the policy
     static final String ROUTES_CHECK_LOGGER = "io.quarkiverse.authzenenforcer.runtime.ProtectedRoutesCheck";
 
+    // The logger of the startup check for the configuration of quarkus-keycloak-authorization
+    static final String POLICY_ENFORCER_CHECK_LOGGER = "io.quarkiverse.authzenenforcer.runtime.PolicyEnforcerConfigCheck";
+
     private TestApp() {
     }
 

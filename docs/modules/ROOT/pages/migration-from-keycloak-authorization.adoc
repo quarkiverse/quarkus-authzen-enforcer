@@ -52,7 +52,10 @@ quarkus.security.jaxrs.deny-unannotated-endpoints=true
 An endpoint without a security annotation is then denied without asking the PDP. The methods of a
 class bound to `@AuthorizationPolicy(name = "authzen")`, those without an annotation of their own
 among them, and the methods with `@PermissionsAllowed` still ask it.
-. *Remove `quarkus.keycloak.policy-enforcer.*`.* The extension does not read these properties.
+. *Remove `quarkus.keycloak.policy-enforcer.*`.* The extension does not read these properties. While
+any of them is still set, also as an environment variable or for a named tenant, the application logs
+a warning at startup, because an endpoint that only this configuration protected is open
+unless the previous step denies it.
 
 == How a permission becomes an AuthZEN request
 

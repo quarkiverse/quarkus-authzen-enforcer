@@ -106,6 +106,14 @@ class AuthzenEnforcerProcessor {
     }
 
     @BuildStep
+    void policyEnforcerConfig(Capabilities capabilities, BuildProducer<AdditionalBeanBuildItem> beans) {
+        // With quarkus-keycloak-authorization, its configuration is read, and not left over from a migration
+        if (capabilities.isMissing(Capability.KEYCLOAK_AUTHORIZATION)) {
+            beans.produce(unremovable("io.quarkiverse.authzenenforcer.runtime.PolicyEnforcerConfigCheck"));
+        }
+    }
+
+    @BuildStep
     void observability(AuthZenEnforcerBuildTimeConfig config, Capabilities capabilities,
             Optional<MetricsCapabilityBuildItem> metrics, BuildProducer<AdditionalBeanBuildItem> beans) {
         // Each bean refers to the classes of its extension; an opt-in without the extension must fail the build, not

@@ -7,7 +7,9 @@ include::./includes/attributes.adoc[]
 The log has two categories, and the level of one does not change the other:
 
 `io.quarkiverse.authzenenforcer`:: The extension. Warnings for routes and permissions that it cannot
-ask the PDP about, and at `DEBUG` each route checked at startup, see xref:inference.adoc[Inference].
+ask the PDP about and for xref:migration-from-keycloak-authorization.adoc[configuration left over from
+quarkus-keycloak-authorization], and at `DEBUG` each route checked at startup, see
+xref:inference.adoc[Inference].
 `io.github.authzenenforcer`:: The authzen-enforcer library, which infers the requests and calls the
 PDP. A warning when the PDP gives no decision, at most once a minute, and the first time that requests
 to a route are refused because their action or resource cannot be inferred. At `DEBUG`, the action and
